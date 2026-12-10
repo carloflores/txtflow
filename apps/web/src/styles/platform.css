@@ -61,6 +61,10 @@
   letter-spacing: -0.5px;
 }
 
+.crm-card-grid {
+  align-items: start;
+}
+
 .crm-card .message-row {
   grid-template-columns: minmax(0, 1fr);
 }

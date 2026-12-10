@@ -14,7 +14,9 @@ const error = ref('')
 let refreshTimer: number | undefined
 
 const activeDevices = computed(() => devices.value.filter((device) => device.active))
-const queued = computed(() => messages.value.filter((message) => message.status === 'queued').length)
+const queued = computed(
+  () => messages.value.filter((message) => ['queued', 'fetched'].includes(message.status)).length,
+)
 const failed = computed(() => messages.value.filter((message) => message.status === 'failed').length)
 const delivered = computed(
   () => messages.value.filter((message) => ['sent', 'delivered'].includes(message.status)).length,
