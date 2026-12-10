@@ -1904,6 +1904,10 @@ body {
 .button,
 .button.primary,
 .button.ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
   border-radius: 10px;
   font-weight: 600;
   transition:
@@ -2626,4 +2630,25 @@ body {
     align-content: center;
     gap: 44px;
   }
+}
+
+/* GFM task lists: keep the checkbox inline and remove the bullet. */
+.doc-prose li > input[type="checkbox"],
+.legal-prose li > input[type="checkbox"] {
+  width: 13px;
+  height: 13px;
+  margin: 0 8px 0 0;
+  accent-color: var(--accent);
+  vertical-align: -2px;
+}
+
+.doc-prose ul:has(> li > input[type="checkbox"]),
+.legal-prose ul:has(> li > input[type="checkbox"]) {
+  padding-left: 2px;
+  list-style: none;
+}
+
+.doc-prose li:has(> input[type="checkbox"]),
+.legal-prose li:has(> input[type="checkbox"]) {
+  margin: 7px 0;
 }
