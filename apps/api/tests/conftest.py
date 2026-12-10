@@ -46,6 +46,12 @@ def client():
         yield test_client
 
 
+@pytest.fixture
+def device_client():
+    with TestClient(app) as test_client:
+        yield test_client
+
+
 def csrf_headers(client: TestClient) -> dict[str, str]:
     token = client.cookies.get("txtflow_csrf")
     assert token

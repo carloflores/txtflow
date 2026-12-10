@@ -3,8 +3,9 @@
 TxtFlow turns an Android phone into an SMS gateway and gives non-technical users
 a web dashboard to run it.
 
-> Status: early platform build. The API foundation is in place; device pairing,
-> messaging, and the thin Android gateway are next.
+> Status: the backend contract is in place — accounts, workspaces, device pairing,
+> delivery pipeline, and API keys. The thin Android gateway and web dashboard are
+> the next slices.
 
 ## Start here
 

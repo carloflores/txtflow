@@ -20,6 +20,12 @@ def isoformat_utc(value: datetime | None) -> str | None:
     return normalized.isoformat() if normalized else None
 
 
+def from_millis(value: int | None) -> datetime | None:
+    if value is None:
+        return None
+    return datetime.fromtimestamp(value / 1000, tz=UTC)
+
+
 def hours_from_now(hours: int) -> datetime:
     return utcnow() + timedelta(hours=hours)
 

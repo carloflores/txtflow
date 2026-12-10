@@ -8,24 +8,24 @@ Milestones are outcome-based. Dates are intentionally omitted.
 - Postgres schema and migration workflow.
 - Product decisions: thin app, sideload distribution, open source, package.
 
-**Status:** in progress.
+**Status:** complete (repo, licensing, docs, CI, Postgres/Alembic).
 
 ## M1 — Platform walking skeleton
 
 The first complete loop: sign up → pair a phone → send and receive SMS → see
 status in the web. One developer can send via API.
 
-- Workspaces, users, sessions, email verification.
-- Device pairing codes and per-device tokens.
-- Server-driven device configuration.
-- Message claim/lease/status/inbound pipeline with at-most-once dispatch.
-- Thin Android gateway: pairing, permissions, SIM, status, logs.
-- Minimal web onboardng, devices, messages, settings.
-- Minimal API key and `POST /v1/messages`.
+- Workspaces, users, sessions, email verification. **Done**
+- Device pairing codes and per-device tokens. **Done**
+- Server-driven device configuration. **Done**
+- Message claim/lease/status/inbound pipeline with at-most-once dispatch. **Done**
+- API keys and `POST /v1/messages`. **Done**
+- Thin Android gateway: pairing, permissions, SIM, status, logs. **Next**
+- Minimal web onboarding, devices, messages, settings. **Next**
 - Signed release APK, download page, update manifest, install guide.
 - Docs quickstarts.
 
-**Status:** API foundation started; device pairing and messaging next.
+**Status:** backend contract is complete and tested; gateway and web dashboard next.
 
 ## M2 — Daily-use control plane
 

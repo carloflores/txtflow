@@ -14,7 +14,13 @@ from app.core.config import settings
 from app.core.database import ping_database
 from app.core.errors import AppError, error_payload
 from app.core.middleware import SecurityHeadersMiddleware
+from app.modules.api_keys.router import router as api_keys_router
 from app.modules.auth.router import router as auth_router
+from app.modules.devices.device_router import router as device_router
+from app.modules.devices.router import router as devices_router
+from app.modules.messages.device_router import router as device_messages_router
+from app.modules.messages.public_router import router as public_messages_router
+from app.modules.messages.router import router as messages_router
 from app.modules.workspaces.router import router as workspaces_router
 
 logger = logging.getLogger(__name__)
@@ -62,6 +68,12 @@ def create_app() -> FastAPI:
 
     app.include_router(auth_router)
     app.include_router(workspaces_router)
+    app.include_router(devices_router)
+    app.include_router(device_router)
+    app.include_router(api_keys_router)
+    app.include_router(messages_router)
+    app.include_router(device_messages_router)
+    app.include_router(public_messages_router)
 
     @app.get("/health-check", include_in_schema=False)
     def health_check() -> PlainTextResponse:

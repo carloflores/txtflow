@@ -11,9 +11,11 @@ or webhook configuration. Pairing is a QR scan (or a short code), and all
 configuration is server-driven. One build serves every user and every self-hosted
 instance.
 
-> **Status:** early platform build. The legacy prototype is archived outside this
-> repository. The first milestone is the account/workspace/device-pairing and
-> message loop.
+> **Status:** platform backend foundation is working: accounts, personal
+> workspaces, email verification, device pairing, per-device tokens, server-driven
+> config, message claims/statuses, inbound dedupe, and API keys. The web dashboard
+> and the thin Android gateway are the next build slices. The legacy prototype is
+> archived outside this repository.
 
 ## Why
 

@@ -49,6 +49,23 @@ class Settings(BaseSettings):
     public_send_limit: int = 60
     public_send_window_seconds: int = 60
 
+    pairing_code_ttl_minutes: int = 10
+    device_pair_limit: int = 20
+    device_pair_window_seconds: int = 3600
+    default_polling_interval_minutes: int = 15
+    min_polling_interval_minutes: int = 15
+    max_polling_interval_minutes: int = 1440
+    device_online_window_minutes: int = 20
+    device_token_prefix: str = "tfd_"
+    api_key_prefix: str = "tf_live_"
+
+    message_lease_seconds: int = 1800
+    max_delivery_attempts: int = 3
+    message_batch_size: int = 50
+    max_message_length: int = 4096
+    pending_message_limit: int = 1000
+    retry_backoff_seconds: int = 60
+
     @property
     def trusted_host_list(self) -> list[str]:
         return [item.strip() for item in self.trusted_hosts.split(",") if item.strip()]

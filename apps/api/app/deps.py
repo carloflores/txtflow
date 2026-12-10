@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from uuid import UUID
 
-from fastapi import Depends, Request
+from fastapi import Depends, Header, Request
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -16,8 +16,12 @@ from app.core.errors import (
 )
 from app.core.rate_limit import rate_limiter
 from app.core.security import csrf_matches
+from app.modules.api_keys.models import ApiKey
+from app.modules.api_keys.service import authenticate_api_key, require_scope
 from app.modules.auth.models import User
 from app.modules.auth.service import get_user_by_session_token
+from app.modules.devices.models import Device, DeviceToken
+from app.modules.devices.service import authenticate_device
 from app.modules.workspaces.models import Workspace
 from app.modules.workspaces.service import resolve_workspace
 
@@ -26,6 +30,19 @@ from app.modules.workspaces.service import resolve_workspace
 class WorkspaceContext:
     workspace: Workspace
     role: str
+
+
+@dataclass(frozen=True)
+class DeviceContext:
+    device: Device
+    workspace: Workspace
+    token: DeviceToken
+
+
+@dataclass(frozen=True)
+class ApiKeyContext:
+    api_key: ApiKey
+    workspace: Workspace
 
 
 def client_ip(request: Request) -> str:
@@ -84,6 +101,38 @@ def get_workspace_context(
 def require_role(context: WorkspaceContext, allowed: set[str]) -> None:
     if context.role not in allowed:
         raise ForbiddenError("You do not have permission to do that.")
+
+
+def get_device_context(
+    authorization: str | None = Header(default=None, alias="Authorization"),
+    db: Session = Depends(get_db),
+) -> DeviceContext:
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise UnauthorizedError("Device authentication failed.")
+    raw_token = authorization[7:].strip()
+    result = authenticate_device(db, raw_token=raw_token)
+    if result is None:
+        raise UnauthorizedError("Device authentication failed.")
+    device, workspace, token = result
+    return DeviceContext(device=device, workspace=workspace, token=token)
+
+
+def get_api_key_context(
+    authorization: str | None = Header(default=None, alias="Authorization"),
+    db: Session = Depends(get_db),
+) -> ApiKeyContext:
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise UnauthorizedError("API key authentication failed.")
+    raw_key = authorization[7:].strip()
+    result = authenticate_api_key(db, raw_key=raw_key)
+    if result is None:
+        raise UnauthorizedError("API key authentication failed.")
+    api_key, workspace = result
+    return ApiKeyContext(api_key=api_key, workspace=workspace)
+
+
+def require_api_scope(context: ApiKeyContext, scope: str) -> None:
+    require_scope(context.api_key, scope)
 
 
 def enforce_rate_limit(

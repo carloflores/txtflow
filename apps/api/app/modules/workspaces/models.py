@@ -12,6 +12,7 @@ from app.core.time import utcnow
 
 if TYPE_CHECKING:
     from app.modules.auth.models import User
+    from app.modules.devices.models import Device
 
 
 class Workspace(Base):
@@ -29,6 +30,10 @@ class Workspace(Base):
 
     created_by: Mapped[User] = relationship(foreign_keys=[created_by_id])
     memberships: Mapped[list[Membership]] = relationship(
+        back_populates="workspace",
+        cascade="all, delete-orphan",
+    )
+    devices: Mapped[list[Device]] = relationship(
         back_populates="workspace",
         cascade="all, delete-orphan",
     )
