@@ -21,6 +21,10 @@ venv/
 htmlcov/
 .mypy_cache/
 
+# Release artifacts are published locally, not committed
+apps/web/public/downloads/
+apps/web/public/releases/*.json
+
 # Databases and uploaded data
 *.sqlite3
 *.db

@@ -90,10 +90,23 @@ development `.env.example` includes it.
 
 ## Release signing
 
-The app does not ship a release key in this repository. `android/key.properties`
-is git-ignored. Until a key is configured, release builds fall back to the debug
-signing key. A public release requires a dedicated keystore that is backed up
-offline; losing it prevents updates to existing installs.
+The local development release key is at:
+
+- `android/app/txtflow-release.jks`
+- `android/key.properties`
+
+Both are git-ignored. **Back them up in a password manager and offline before
+sharing an APK.** Losing the key prevents updates to existing installs.
+
+Build a signed release with the repository script:
+
+```bash
+../../scripts/release_apk.sh
+```
+
+The script verifies the signature, computes the APK SHA-256 and certificate
+fingerprint, copies the APK to the web download directory, and writes the release
+manifest. See `docs/release.md` for the full process.
 
 ## Attribution
 
