@@ -2680,3 +2680,186 @@
     transition: none !important;
   }
 }
+
+/* ── Light workspace rail ───────────────────────────────────────────── */
+/* The dashboard rail mirrors the public navigation: a calm white surface,
+   the same ink/muted tokens, and the logo-blue accent for active state. */
+
+:root {
+  --ui-sidebar: #ffffff;
+  --ui-sidebar-2: #f7f8fa;
+  --ui-sidebar-text: #596274;
+  --ui-sidebar-muted: #98a2b3;
+}
+
+.ui-sidebar {
+  color: var(--ui-ink);
+  background:
+    radial-gradient(120% 55% at 12% 0%, rgba(47, 107, 255, 0.06), transparent 60%),
+    #ffffff;
+  border-right: 1px solid var(--ui-border);
+}
+
+.ui-brand {
+  padding-bottom: 20px;
+}
+
+.ui-brand-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px var(--ui-border), 0 8px 18px -14px rgba(16, 24, 40, 0.4);
+}
+
+.ui-brand-name {
+  color: var(--ui-ink);
+}
+
+.ui-brand-sub {
+  color: var(--ui-faint);
+}
+
+.ui-workspace {
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface-soft);
+}
+
+.ui-workspace-name {
+  color: var(--ui-ink);
+}
+
+.ui-workspace-role {
+  color: var(--ui-faint);
+}
+
+.ui-nav-label {
+  color: #a0a8b6;
+  font-weight: 700;
+}
+
+.ui-nav-item {
+  color: var(--ui-sidebar-text);
+}
+
+.ui-nav-item svg {
+  color: #8d96a6;
+}
+
+.ui-nav-item:hover {
+  color: var(--ui-ink);
+  background: var(--ui-surface-active);
+}
+
+.ui-nav-item:hover svg {
+  color: var(--ui-ink);
+}
+
+.ui-nav-item.is-active {
+  color: #1d4ed8;
+  background: #eaf0ff;
+  box-shadow: inset 0 0 0 1px #dbe6ff;
+}
+
+.ui-nav-item.is-active::before {
+  background: var(--ui-accent);
+}
+
+.ui-nav-item.is-active svg {
+  color: var(--ui-accent);
+}
+
+.ui-nav-badge {
+  background: var(--ui-surface-active);
+  color: var(--ui-muted);
+}
+
+.ui-sidebar-cta {
+  border: 1px solid #dbe6ff;
+  background:
+    radial-gradient(120% 100% at 100% 0%, rgba(47, 107, 255, 0.12), transparent 60%),
+    #f5f8ff;
+}
+
+.ui-sidebar-cta-icon {
+  background: #ffffff;
+  color: var(--ui-accent);
+  box-shadow: inset 0 0 0 1px #dbe6ff;
+}
+
+.ui-sidebar-cta-title {
+  color: var(--ui-ink);
+}
+
+.ui-sidebar-cta-text {
+  color: var(--ui-muted);
+}
+
+.ui-sidebar-cta .ui-btn--light {
+  background: var(--ui-accent);
+  color: #ffffff;
+  box-shadow: 0 8px 18px -12px rgba(47, 107, 255, 0.6);
+}
+
+.ui-sidebar-cta .ui-btn--light:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.ui-sidebar-bottom {
+  border-top-color: var(--ui-border);
+}
+
+.ui-sidebar-link {
+  color: var(--ui-muted);
+}
+
+.ui-sidebar-link:hover {
+  color: var(--ui-ink);
+  background: var(--ui-surface-active);
+}
+
+.ui-user {
+  background: var(--ui-surface-soft);
+}
+
+.ui-user-name {
+  color: var(--ui-ink);
+}
+
+.ui-user-email {
+  color: var(--ui-faint);
+}
+
+.ui-sidebar .ui-icon-btn {
+  color: var(--ui-faint);
+}
+
+.ui-sidebar .ui-icon-btn:hover {
+  color: var(--ui-ink);
+  background: var(--ui-surface-active);
+}
+
+@media (max-width: 1024px) {
+  .ui-sidebar {
+    box-shadow: 24px 0 60px -34px rgba(16, 24, 40, 0.4);
+  }
+}
+
+/* Route-content entrance on top of the shell's own fade. */
+.ui-page > .ui-content,
+.ui-page > .ui-stack,
+.ui-page > .ui-dashboard-grid,
+.ui-page > section {
+  animation: ui-page-in 300ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes ui-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

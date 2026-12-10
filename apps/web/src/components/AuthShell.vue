@@ -17,7 +17,10 @@ withDefaults(
     <div class="auth-shell">
       <aside class="auth-aside">
         <div>
-          <p class="eyebrow">TxtFlow</p>
+          <router-link class="auth-brand" to="/" aria-label="TxtFlow home">
+            <img src="/logo.svg" alt="" />
+            <span>TxtFlow</span>
+          </router-link>
           <h1>{{ asideTitle }}</h1>
           <p class="auth-text">{{ asideText }}</p>
         </div>

@@ -12,7 +12,7 @@ import {
   Smartphone,
   Sparkles,
 } from '@lucide/vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import PublicShell from '../components/PublicShell.vue'
 
@@ -119,6 +119,7 @@ const releaseSize = computed(() => {
 })
 
 onMounted(async () => {
+  setupRevealMotion()
   try {
     const response = await fetch('/releases/android.json', { cache: 'no-store' })
     if (!response.ok) return
@@ -126,6 +127,58 @@ onMounted(async () => {
   } catch {
     release.value = null
   }
+})
+
+let revealObserver: IntersectionObserver | null = null
+
+function setupRevealMotion() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (!('IntersectionObserver' in window)) return
+
+  revealObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        entry.target.classList.add('is-revealed')
+        revealObserver?.unobserve(entry.target)
+      }
+    },
+    { threshold: 0.12, rootMargin: '0px 0px -8% 0px' },
+  )
+
+  const targets = document.querySelectorAll<HTMLElement>(
+    [
+      '.landing-section .landing-section-inner > .eyebrow',
+      '.landing-section .landing-section-inner > h2',
+      '.landing-section .landing-section-inner > .landing-section-copy',
+      '.landing-section .landing-section-inner > .landing-docs-all',
+      '.landing-section .landing-section-inner > .landing-faq-more',
+      '.landing-api-grid > *',
+      '.landing-step-card',
+      '.landing-feature-card',
+      '.landing-trust-card',
+      '.landing-doc-card',
+      '.landing-faq-item',
+      '.landing-download-card',
+      '.landing-check-list > li',
+    ].join(', '),
+  )
+
+  for (const element of targets) {
+    // Only hide content that is still below the fold, so anything already on
+    // screen (or reached through an anchor link) stays visible.
+    if (element.getBoundingClientRect().top < window.innerHeight * 0.94) continue
+    const siblings = element.parentElement ? Array.from(element.parentElement.children) : []
+    const index = Math.max(0, siblings.indexOf(element))
+    element.style.setProperty('--reveal-delay', `${Math.min(index, 6) * 55}ms`)
+    element.classList.add('reveal')
+    revealObserver.observe(element)
+  }
+}
+
+onBeforeUnmount(() => {
+  revealObserver?.disconnect()
+  revealObserver = null
 })
 </script>
 
@@ -286,14 +339,21 @@ onMounted(async () => {
       </div>
     </section>
 
-    <section id="app" class="landing-section landing-section-alt">
+    <section id="android-app" class="landing-section landing-section-alt">
       <div class="landing-section-inner">
         <p class="eyebrow">The Android app</p>
         <h2>One build. No per-user setup.</h2>
         <div class="landing-download-card">
-          <img src="/logo.svg" alt="TxtFlow" class="landing-download-logo" />
-          <div class="landing-download-copy">
-            <h3>TxtFlow Gateway</h3>
+          <div class="landing-download-main">
+            <div class="landing-download-brand">
+              <span class="landing-download-mark">
+                <img src="/favicon.svg" alt="" />
+              </span>
+              <div>
+                <h3>TxtFlow Gateway</h3>
+                <span>Official Android build</span>
+              </div>
+            </div>
             <p>
               Install once, scan a pairing code, and let the server handle polling,
               SIM preference, and configuration. No API URLs or secret headers on the
@@ -303,13 +363,25 @@ onMounted(async () => {
               <a class="button primary" :href="downloadHref" download>{{ downloadLabel }}</a>
               <router-link class="button" to="/docs/android-app">Install guide</router-link>
             </div>
-            <p v-if="release" class="landing-release-meta">
-              {{ releaseSize }} · Android 8+ · SHA-256 and signing certificate on the download page.
-            </p>
-            <p v-else class="landing-release-meta">
-              Signed APK · Play Protect guidance · checksum and certificate published.
-            </p>
           </div>
+          <aside class="landing-download-facts">
+            <div>
+              <span>Version</span>
+              <strong>{{ release ? `v${release.version}` : 'Latest signed' }}</strong>
+            </div>
+            <div>
+              <span>Download</span>
+              <strong>{{ releaseSize || 'Signed APK' }}</strong>
+            </div>
+            <div>
+              <span>Requires</span>
+              <strong>Android 8+</strong>
+            </div>
+            <p>
+              SHA-256 and the signing-certificate fingerprint are published on the
+              download page.
+            </p>
+          </aside>
         </div>
       </div>
     </section>
