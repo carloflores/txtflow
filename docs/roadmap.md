@@ -20,12 +20,13 @@ status in the web. One developer can send via API.
 - Server-driven device configuration. **Done**
 - Message claim/lease/status/inbound pipeline with at-most-once dispatch. **Done**
 - API keys and `POST /v1/messages`. **Done**
+- Minimal web onboarding, devices, messages, API keys. **Done**
 - Thin Android gateway: pairing, permissions, SIM, status, logs. **Next**
-- Minimal web onboarding, devices, messages, settings. **Next**
 - Signed release APK, download page, update manifest, install guide.
-- Docs quickstarts.
+- Full docs quickstarts (short versions are in the web app).
 
-**Status:** backend contract is complete and tested; gateway and web dashboard next.
+**Status:** backend contract and first web dashboard slice are complete and tested.
+The thin gateway is next.
 
 ## M2 — Daily-use control plane
 

@@ -1,16 +1,33 @@
-# Web dashboard
+# TxtFlow web dashboard
 
-The Vue dashboard will be migrated here during WP5. The legacy implementation lives
-in the archived prototype repository.
+Vue 3 + Vite control plane for the TxtFlow platform.
 
-Planned scope for M1:
+## Run locally
 
-- Sign up, log in, verify email, reset password.
-- Onboarding: install app → pair device → permissions → test SMS.
-- Devices list/detail, rename, revoke, remove.
-- Messages: compose, inbox/outbox, status timeline.
-- Settings: polling interval, preferred SIM, workspace time.
-- API keys.
-- Download and installation pages.
+```bash
+npm install
+npm run dev
+```
 
-The web is the product's primary interface and must work well on a phone browser.
+The Vite dev server proxies `/api/`, `/v1/`, `/device/`, and `/health-check` to the
+FastAPI server on `http://127.0.0.1:8000`. Start the API from `apps/api` first.
+
+## Implemented in the first slice
+
+- Sign up, login, email verification, password reset.
+- Personal workspace shell.
+- Onboarding with QR/short-code pairing and live device status.
+- Device list with status, SIMs, battery, app version, polling interval, preferred
+  SIM, rename, and removal.
+- Message compose, inbound/outbound lists, status, and retry.
+- API key creation, one-time key reveal, and revocation.
+- Public landing, installation status, and quickstart docs.
+
+## Build
+
+```bash
+npm run build
+```
+
+`vue-tsc` runs before Vite, so type errors fail the build.
+
