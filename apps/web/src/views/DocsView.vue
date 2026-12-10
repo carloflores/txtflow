@@ -7,7 +7,7 @@ import {
   Search,
   X,
 } from '@lucide/vue'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import SiteHeader from '../components/SiteHeader.vue'
@@ -24,6 +24,7 @@ const route = useRoute()
 const router = useRouter()
 const mobileNavOpen = ref(false)
 const searchQuery = ref('')
+const proseEl = ref<HTMLElement | null>(null)
 
 const currentSlug = computed(() => (route.params.slug as string) || 'introduction')
 const page = computed(() => docBySlug(currentSlug.value))
@@ -56,16 +57,52 @@ const searchResults = computed(() => {
 
 watch(
   () => page.value.slug,
-  () => {
+  async () => {
     mobileNavOpen.value = false
     searchQuery.value = ''
     window.scrollTo({ top: 0, behavior: 'auto' })
     document.title = `${page.value.title} — TxtFlow Docs`
     const meta = document.querySelector('meta[name="description"]')
     if (meta) meta.setAttribute('content', page.value.description)
+    await nextTick()
+    decorateCodeBlocks()
   },
   { immediate: true },
 )
+
+function decorateCodeBlocks() {
+  const root = proseEl.value
+  if (!root) return
+
+  for (const pre of Array.from(root.querySelectorAll('pre'))) {
+    if (pre.closest('.doc-code-block')) continue
+
+    const wrapper = document.createElement('div')
+    wrapper.className = 'doc-code-block'
+    pre.parentNode?.insertBefore(wrapper, pre)
+    wrapper.appendChild(pre)
+
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'doc-copy-button'
+    button.textContent = 'Copy'
+    button.setAttribute('aria-label', 'Copy code block')
+    button.addEventListener('click', async () => {
+      const code = pre.querySelector('code')?.textContent ?? pre.textContent ?? ''
+      try {
+        await navigator.clipboard.writeText(code)
+        button.textContent = 'Copied'
+      } catch {
+        button.textContent = 'Copy failed'
+      }
+      window.setTimeout(() => {
+        button.textContent = 'Copy'
+      }, 1600)
+    })
+
+    wrapper.appendChild(button)
+  }
+}
 
 function scrollToHeading(id: string) {
   const element = document.getElementById(id)
@@ -187,7 +224,7 @@ function closeSearch() {
             <h1>{{ page.title }}</h1>
             <p class="doc-lede">{{ page.description }}</p>
           </header>
-          <div class="doc-prose" v-html="rendered.html" @click="handleArticleClick" />
+          <div class="doc-prose" ref="proseEl" v-html="rendered.html" @click="handleArticleClick" />
         </article>
 
         <nav class="doc-pager" aria-label="Previous and next documentation">

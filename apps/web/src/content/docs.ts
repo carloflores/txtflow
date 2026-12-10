@@ -7,11 +7,14 @@ import messages from './docs/messages.md?raw'
 import api from './docs/api.md?raw'
 import deviceProtocol from './docs/device-protocol.md?raw'
 import security from './docs/security.md?raw'
+import buildWithTxtflow from './docs/build-with-txtflow.md?raw'
+import aiAssistedIntegration from './docs/ai-assisted-integration.md?raw'
+import integrationRecipes from './docs/integration-recipes.md?raw'
 import troubleshooting from './docs/troubleshooting.md?raw'
 import faq from './docs/faq.md?raw'
 import roadmap from './docs/roadmap.md?raw'
 
-export type DocGroup = 'Start here' | 'Using TxtFlow' | 'Developers' | 'Help'
+export type DocGroup = 'Start here' | 'Using TxtFlow' | 'Developers' | 'Guides' | 'Help'
 
 export type DocPage = {
   slug: string
@@ -86,6 +89,27 @@ export const docPages: DocPage[] = [
     content: security,
   },
   {
+    slug: 'build-with-txtflow',
+    title: 'Build with TxtFlow',
+    description: 'A guided path from API key to your first send, status tracking, and production checks.',
+    group: 'Guides',
+    content: buildWithTxtflow,
+  },
+  {
+    slug: 'ai-assisted-integration',
+    title: 'AI-Assisted Integration',
+    description: 'A copy-ready prompt that lets Claude or another coding assistant integrate TxtFlow safely.',
+    group: 'Guides',
+    content: aiAssistedIntegration,
+  },
+  {
+    slug: 'integration-recipes',
+    title: 'Integration Recipes',
+    description: 'Practical patterns for OTPs, reminders, alerts, delivery tracking, and idempotency.',
+    group: 'Guides',
+    content: integrationRecipes,
+  },
+  {
     slug: 'troubleshooting',
     title: 'Troubleshooting',
     description: 'Fast answers for connection, pairing, permissions, delivery, and API issues.',
@@ -108,7 +132,7 @@ export const docPages: DocPage[] = [
   },
 ]
 
-export const docGroups: DocGroup[] = ['Start here', 'Using TxtFlow', 'Developers', 'Help']
+export const docGroups: DocGroup[] = ['Start here', 'Using TxtFlow', 'Developers', 'Guides', 'Help']
 
 export function docBySlug(slug: string) {
   return docPages.find((page) => page.slug === slug) ?? docPages[0]

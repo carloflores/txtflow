@@ -3,6 +3,10 @@
 The public API is a focused HTTP API for sending SMS and reading a message's
 delivery state. It uses workspace-scoped API keys.
 
+New to the API? Start with [Build with TxtFlow](/docs/build-with-txtflow) for a
+guided client implementation, or [AI-Assisted Integration](/docs/ai-assisted-integration)
+for a copy-ready prompt for Claude and other coding assistants.
+
 Base URL:
 
 ```text
@@ -251,6 +255,9 @@ The device protocol is separate and documented at
 
 ## Related pages
 
+- [Build with TxtFlow](/docs/build-with-txtflow)
+- [AI-Assisted Integration](/docs/ai-assisted-integration)
+- [Integration Recipes](/docs/integration-recipes)
 - [Messages](/docs/messages)
 - [Device Protocol](/docs/device-protocol)
 - [Security](/docs/security)

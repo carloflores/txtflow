@@ -199,6 +199,9 @@ messages at volume.
 ## Quick links
 
 - [Getting Started](/docs/getting-started) — the five-minute path.
+- [Build with TxtFlow](/docs/build-with-txtflow) — integrate the API step by step.
+- [AI-Assisted Integration](/docs/ai-assisted-integration) — a prompt for Claude
+  and other coding assistants.
 - [Android App](/docs/android-app) — installation, permissions, and updates.
 - [Messages](/docs/messages) — delivery semantics and retries.
 - [Public API](/docs/api) — send from your own code.
