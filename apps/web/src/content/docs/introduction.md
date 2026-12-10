@@ -88,6 +88,92 @@ SMS history and does not import old conversations.
 - Signed Android release with checksums and a download page.
 - Responsive web dashboard for desktop and phone browsers.
 
+## Limitations to plan for
+
+TxtFlow is a thin gateway over a real phone and SIM. It does not replace a
+carrier, and it cannot exceed what the carrier, Android, or the local network
+allows. These limits are structural, not settings you can turn off.
+
+> **Short version:** TxtFlow is built for low-volume transactional SMS from your
+> own number on an Android phone. It is not a good fit for guaranteed delivery,
+> high-volume or marketing blasts, virtual numbers or shortcodes, MMS, or iOS
+> gateways.
+
+### Carrier and routing limits
+
+- **Messages come from the SIM's number.** There is no TxtFlow virtual number,
+  shortcode, or alphanumeric sender ID. The recipient sees whatever number the
+  carrier presents for that SIM.
+- **The SIM needs an SMS-capable plan.** Prepaid credit, roaming, and
+  international rules still apply. A data or Wi-Fi connection is not enough to
+  send an SMS; the phone must have carrier service. International destinations
+  may be blocked or billed at premium rates.
+- **Throughput is not guaranteed.** Carriers apply their own rate limits, and
+  personal SIMs are not intended for high-volume application traffic. Sending
+  too quickly can trigger throttling, filtering, failures, or SIM suspension.
+  There is no universal messages-per-second number; test with your carrier.
+- **Carriers can filter or block messages after they leave the phone.** Spam
+  filters, URL rules, content policies, and local A2P regulations are outside
+  TxtFlow's control. Marketing, identical high-frequency messages, and
+  shortened links are more likely to be filtered. Consent and opt-out rules
+  still apply.
+- **Delivery reports are optional.** `delivered` appears only when the carrier
+  returns a report. `sent` means Android handed the SMS to the radio, not that
+  the recipient received it. Some carriers never report, so messages can stay
+  `sent` indefinitely. TxtFlow cannot confirm handset delivery without a report.
+- **SMS only, not MMS, RCS, or group messaging.** Multipart SMS is supported
+  and billed per segment. Pictures, group threads, RCS, and app-to-app messaging
+  are out of scope.
+- **Outages are outside our control.** Carrier congestion, routing problems,
+  and local network outages delay or fail sends. TxtFlow queues work, but it
+  cannot route around a carrier.
+
+### App and device limits
+
+- **Android only.** The gateway needs Android SMS APIs, so there is no iOS
+  gateway. The dashboard and public API work in any modern browser.
+- **A phone must be online and running the gateway.** If the phone is off,
+  offline, in airplane mode, or the service is paused, outbound messages wait in
+  the queue and inbound sync waits. Nothing is lost while queued, but nothing is
+  sent either.
+- **Background pickups are not instant.** With the app open and the service
+  running, it checks about every 60 seconds. With the app closed, Android
+  WorkManager runs at a minimum interval of about 15 minutes. For urgent OTPs,
+  keep the app open or use a device that is allowed to keep the service alive.
+- **The operating system can still stop background work.** Battery savers and
+  OEM task managers (Xiaomi, Oppo, Realme, Vivo, and others) may kill the
+  gateway. Allow TxtFlow to ignore battery optimization and enable
+  autostart/background activity; otherwise messages can fail or arrive late.
+- **Permissions and SIM are hard dependencies.** Sending needs SMS permission
+  and a ready SIM. Phone/SIM access lets the app identify the sender line, and
+  notification permission keeps the gateway status visible on Android 13+.
+  Revoking SMS permission, removing the SIM, or losing service stops sends.
+  Dual-SIM phones use the preferred SIM configured in **Devices**.
+- **At-most-once dispatch can surface a false failure.** A claimed message is
+  never silently sent twice. If the phone does not report back within the
+  30-minute lease, TxtFlow marks it `failed` with `lease_expired`; a manual
+  retry creates a new message. Check the phone before retrying an ambiguous
+  send.
+- **The app does not import your SMS history.** It forwards messages received
+  while it is installed, paired, and permissioned. Old threads, contacts, and
+  messages received before setup are not uploaded. If the app is temporarily
+  offline, received messages are kept in a local outbox and retried.
+- **The app is not a messaging app.** There is no contact list, conversation
+  view, or general composer. The dashboard is the control plane; the app is the
+  gateway.
+
+### Beta and scale limits
+
+- **Low volume by design.** The queue and SIM model are built for transactional
+  volume, not broadcast. Features that assume lists or schedules are not
+  available yet; see the next section and the [Roadmap](/docs/roadmap).
+- **The hosted beta has no SLA.** It is free, may change, and applies API rate
+  limits and fair-use limits. Do not make it the only path for a critical
+  workflow without a fallback. See [Public API](/docs/api) and
+  [Terms of Use](/terms).
+- **Self-hosting is not documented yet.** A supported deployment guide is still
+  planned; the hosted service is the supported path today.
+
 ## What is not available yet
 
 These are planned, but you should not expect them today:
