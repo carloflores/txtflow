@@ -1,0 +1,51 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "txtflow-api"
+version = "0.1.0"
+description = "TxtFlow platform control plane"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "AGPL-3.0-or-later" }
+dependencies = [
+  "alembic>=1.16.5,<2",
+  "argon2-cffi>=25.1.0,<26",
+  "email-validator>=2.2.0,<3",
+  "fastapi>=0.118.2,<0.119",
+  "psycopg[binary]>=3.2.9,<4",
+  "pydantic-settings>=2.11.0,<3",
+  "python-multipart>=0.0.20,<0.1",
+  "sqlalchemy>=2.0.44,<2.1",
+  "uvicorn[standard]>=0.37.0,<0.38",
+]
+
+[project.optional-dependencies]
+dev = [
+  "httpx>=0.28.1,<1",
+  "pytest>=8.4.2,<9",
+  "pytest-cov>=7.0.0,<8",
+  "ruff>=0.13.3,<0.14",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = [
+  "ignore::DeprecationWarning",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["B008"]
+
+[tool.coverage.run]
+source = ["app"]

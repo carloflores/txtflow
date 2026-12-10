@@ -1,0 +1,161 @@
+from __future__ import annotations
+
+from fastapi.testclient import TestClient
+
+from .helpers import csrf_headers, signup, token_from_last_email
+
+
+def test_health(client: TestClient) -> None:
+    response = client.get("/api/health")
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+    assert client.get("/health-check").text == "OK"
+
+
+def test_signup_creates_personal_workspace_and_session(client: TestClient) -> None:
+    payload, email, _ = signup(client)
+
+    assert payload["user"]["email"] == email
+    assert payload["user"]["emailVerified"] is False
+    assert payload["workspace"]["isPersonal"] is True
+    assert payload["workspace"]["role"] == "owner"
+    assert len(payload["workspaces"]) == 1
+    assert client.cookies.get("txtflow_session")
+    assert client.cookies.get("txtflow_csrf")
+
+    me = client.get("/api/auth/me")
+    assert me.status_code == 200
+    assert me.json()["workspace"]["id"] == payload["workspace"]["id"]
+
+
+def test_signup_rejects_duplicate_email(client: TestClient) -> None:
+    _, email, _ = signup(client)
+    response = client.post(
+        "/api/auth/signup",
+        json={"name": "Other User", "email": email, "password": "password456"},
+    )
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "conflict"
+
+
+def test_login_and_logout_require_csrf(client: TestClient) -> None:
+    _, email, password = signup(client)
+
+    no_csrf = client.post("/api/auth/logout")
+    assert no_csrf.status_code == 403
+
+    logout = client.post("/api/auth/logout", headers=csrf_headers(client))
+    assert logout.status_code == 204
+    assert client.get("/api/auth/me").status_code == 401
+
+    bad_login = client.post(
+        "/api/auth/login",
+        json={"email": email, "password": "wrong-password"},
+    )
+    assert bad_login.status_code == 401
+
+    login = client.post(
+        "/api/auth/login",
+        json={"email": email, "password": password},
+    )
+    assert login.status_code == 200
+    assert login.json()["user"]["email"] == email
+
+
+def test_email_verification(client: TestClient) -> None:
+    signup(client)
+    assert client.get("/api/auth/me").json()["user"]["emailVerified"] is False
+
+    token = token_from_last_email()
+    response = client.post("/api/auth/verify-email", json={"token": token})
+    assert response.status_code == 200
+    assert response.json()["verified"] is True
+
+    me = client.get("/api/auth/me")
+    assert me.json()["user"]["emailVerified"] is True
+
+
+def test_password_reset_revokes_sessions(client: TestClient) -> None:
+    _, email, _ = signup(client)
+    assert client.get("/api/auth/me").status_code == 200
+
+    reset_request = client.post("/api/auth/forgot-password", json={"email": email})
+    assert reset_request.status_code == 204
+    token = token_from_last_email()
+
+    reset = client.post(
+        "/api/auth/reset-password",
+        json={"token": token, "password": "new-password-123"},
+    )
+    assert reset.status_code == 204
+    assert client.get("/api/auth/me").status_code == 401
+
+    old_login = client.post(
+        "/api/auth/login",
+        json={"email": email, "password": "password123"},
+    )
+    assert old_login.status_code == 401
+
+    new_login = client.post(
+        "/api/auth/login",
+        json={"email": email, "password": "new-password-123"},
+    )
+    assert new_login.status_code == 200
+
+
+def test_workspace_rename_requires_csrf(client: TestClient) -> None:
+    signup(client)
+
+    no_csrf = client.patch("/api/workspace", json={"name": "Renamed"})
+    assert no_csrf.status_code == 403
+
+    response = client.patch(
+        "/api/workspace",
+        json={"name": "Renamed"},
+        headers=csrf_headers(client),
+    )
+    assert response.status_code == 200
+    assert response.json()["name"] == "Renamed"
+
+
+def test_workspace_isolation(client: TestClient) -> None:
+    payload_a, _, _ = signup(client, email="a@example.com")
+    workspace_a = payload_a["workspace"]["id"]
+
+    with TestClient(client.app) as client_b:
+        signup(client_b, email="b@example.com")
+        response = client_b.get(
+            "/api/workspace",
+            headers={"X-Workspace-Id": workspace_a},
+        )
+        assert response.status_code == 404
+
+        rename = client_b.patch(
+            "/api/workspace",
+            json={"name": "Stolen"},
+            headers={
+                **csrf_headers(client_b),
+                "X-Workspace-Id": workspace_a,
+            },
+        )
+        assert rename.status_code == 404
+
+    own = client.get("/api/workspace", headers={"X-Workspace-Id": workspace_a})
+    assert own.status_code == 200
+    assert own.json()["id"] == workspace_a
+
+
+def test_create_workspace(client: TestClient) -> None:
+    signup(client)
+    response = client.post(
+        "/api/workspaces",
+        json={"name": "Second Workspace"},
+        headers=csrf_headers(client),
+    )
+    assert response.status_code == 201
+    assert response.json()["isPersonal"] is False
+    assert response.json()["role"] == "owner"
+
+    listed = client.get("/api/workspaces")
+    assert listed.status_code == 200
+    assert len(listed.json()) == 2

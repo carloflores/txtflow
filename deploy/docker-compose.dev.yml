@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: txtflow-platform-db
+    environment:
+      POSTGRES_USER: txtflow
+      POSTGRES_PASSWORD: txtflow
+      POSTGRES_DB: txtflow
+    ports:
+      - "55432:5432"
+    volumes:
+      - txtflow_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U txtflow -d txtflow"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  txtflow_pgdata:
