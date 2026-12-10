@@ -1,14 +1,23 @@
 <script setup lang="ts">
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  CircleAlert,
+  MessageSquare,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Send,
+  Smartphone,
+} from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import WorkspaceShell from '../components/WorkspaceShell.vue'
+import UiEmpty from '../components/ui/UiEmpty.vue'
+import UiSkeleton from '../components/ui/UiSkeleton.vue'
+import UiStatus from '../components/ui/UiStatus.vue'
 import { fetchDevices, type Device } from '../services/devices'
-import {
-  formatDate,
-  formatRelative,
-  statusClass,
-  titleCase,
-} from '../services/display'
+import { formatRelative } from '../services/display'
 import { fetchMessages, retryMessage, sendMessage, type Message } from '../services/messages'
 
 type Filter = 'all' | 'inbound' | 'outbound'
@@ -16,22 +25,38 @@ type Filter = 'all' | 'inbound' | 'outbound'
 const devices = ref<Device[]>([])
 const messages = ref<Message[]>([])
 const loading = ref(true)
+const refreshing = ref(false)
 const sending = ref(false)
 const retryingId = ref('')
 const filter = ref<Filter>('all')
+const query = ref('')
 const error = ref('')
 const notice = ref('')
+const lastUpdated = ref<Date | null>(null)
 const form = ref({ phoneNumber: '', body: '', deviceId: '' })
 let refreshTimer: number | undefined
 
+const onlineDevices = computed(() => devices.value.filter((device) => device.active).length)
 const filteredMessages = computed(() => {
-  if (filter.value === 'all') return messages.value
-  return messages.value.filter((message) => message.direction === filter.value)
+  const term = query.value.trim().toLowerCase()
+  return messages.value.filter((message) => {
+    if (filter.value !== 'all' && message.direction !== filter.value) return false
+    if (!term) return true
+    return (
+      message.phoneNumber.toLowerCase().includes(term) ||
+      message.body.toLowerCase().includes(term)
+    )
+  })
 })
+const segments = computed(() => Math.max(1, Math.ceil(form.value.body.length / 160)))
+const canSend = computed(
+  () => form.value.phoneNumber.trim().length > 0 && form.value.body.trim().length > 0,
+)
 
-const onlineDevices = computed(() => devices.value.filter((device) => device.active))
-
-async function loadData() {
+async function loadData(silent = false) {
+  if (refreshing.value) return
+  if (!silent) loading.value = true
+  refreshing.value = true
   error.value = ''
   try {
     const [nextDevices, nextMessages] = await Promise.all([
@@ -40,14 +65,20 @@ async function loadData() {
     ])
     devices.value = nextDevices
     messages.value = nextMessages
+    if (!form.value.deviceId && nextDevices.length) {
+      form.value.deviceId = nextDevices[0].id
+    }
+    lastUpdated.value = new Date()
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Unable to load messages.'
   } finally {
     loading.value = false
+    refreshing.value = false
   }
 }
 
 async function submit() {
+  if (!canSend.value || sending.value) return
   error.value = ''
   notice.value = ''
   sending.value = true
@@ -58,8 +89,8 @@ async function submit() {
       deviceId: form.value.deviceId || null,
     })
     form.value.body = ''
-    notice.value = `Queued message ${message.id.slice(0, 8)}.`
-    await loadData()
+    notice.value = `Queued ${message.id.slice(0, 8)}. It will send when a gateway claims it.`
+    await loadData(true)
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Unable to queue the message.'
   } finally {
@@ -72,9 +103,9 @@ async function retry(message: Message) {
   error.value = ''
   notice.value = ''
   try {
-    const retryMessageResult = await retryMessage(message.id)
-    notice.value = `Queued retry ${retryMessageResult.id.slice(0, 8)}.`
-    await loadData()
+    const queued = await retryMessage(message.id)
+    notice.value = `Queued retry ${queued.id.slice(0, 8)}.`
+    await loadData(true)
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Unable to retry the message.'
   } finally {
@@ -82,13 +113,9 @@ async function retry(message: Message) {
   }
 }
 
-function setFilter(next: Filter) {
-  filter.value = next
-}
-
 onMounted(async () => {
   await loadData()
-  refreshTimer = window.setInterval(loadData, 15000)
+  refreshTimer = window.setInterval(() => loadData(true), 15000)
 })
 
 onBeforeUnmount(() => {
@@ -99,116 +126,187 @@ onBeforeUnmount(() => {
 <template>
   <WorkspaceShell
     title="Messages"
-    description="Send from the web, watch delivery, and retry visible failures."
+    eyebrow="Inbox"
+    description="Compose from the web, follow delivery, and retry anything that fails."
   >
-    <template #header-actions>
-      <button class="crm-button crm-button-secondary" type="button" :disabled="loading" @click="loadData">
-        {{ loading ? 'Refreshing...' : 'Refresh' }}
+    <template #actions>
+      <span v-if="lastUpdated" class="ui-live">
+        <span class="ui-live-dot" />
+        Live · {{ formatRelative(lastUpdated.toISOString()) }}
+      </span>
+      <button class="ui-btn ui-btn--secondary" type="button" :disabled="refreshing" @click="loadData(true)">
+        <RefreshCw :size="15" :class="{ 'ui-spin': refreshing }" />
+        {{ refreshing ? 'Refreshing' : 'Refresh' }}
       </button>
     </template>
 
-    <template #aside>
-      <div class="crm-panel-section">
-        <p class="crm-section-kicker">Compose</p>
-        <h2 class="crm-section-title">Queue an SMS</h2>
-        <form class="crm-form" @submit.prevent="submit">
-          <label>
-            <span>Phone number</span>
-            <input v-model="form.phoneNumber" type="tel" placeholder="+639171234567" />
-          </label>
-          <label>
-            <span>Gateway</span>
-            <select v-model="form.deviceId">
-              <option value="">Any available gateway</option>
-              <option v-for="device in devices" :key="device.id" :value="device.id">
-                {{ device.name }}{{ device.active ? ' · online' : ' · idle' }}
-              </option>
-            </select>
-          </label>
-          <label>
-            <span>Message</span>
-            <textarea v-model="form.body" rows="5" maxlength="4096" placeholder="Your appointment is confirmed for 10:30 AM." />
-          </label>
-          <button class="crm-button" type="submit" :disabled="sending">
-            {{ sending ? 'Queueing...' : 'Queue message' }}
-          </button>
-        </form>
-        <p class="crm-copy-muted" style="margin-top: 10px">
-          {{ onlineDevices.length }} gateway{{ onlineDevices.length === 1 ? '' : 's' }} online.
-          Messages wait in the queue until a phone claims them.
-        </p>
+    <div class="ui-content">
+      <div v-if="error" class="ui-notice ui-notice--error">
+        <CircleAlert :size="17" />
+        <span>{{ error }}</span>
+      </div>
+      <div v-if="notice" class="ui-notice ui-notice--success">
+        <span>{{ notice }}</span>
       </div>
 
-      <div class="crm-panel-section">
-        <p class="crm-section-kicker">Developers</p>
-        <h2 class="crm-section-title">Prefer code?</h2>
-        <p class="crm-copy-muted">Use an API key with <code>POST /v1/messages</code>.</p>
-        <router-link class="crm-button crm-button-secondary" to="/api-keys">API keys</router-link>
-      </div>
-    </template>
+      <div class="ui-messages-layout">
+        <aside class="ui-compose">
+          <section class="ui-card">
+            <div class="ui-card-header">
+              <div>
+                <p class="ui-card-kicker">Compose</p>
+                <h2 class="ui-card-title">New message</h2>
+                <p class="ui-card-subtitle">{{ onlineDevices }} of {{ devices.length }} gateways online.</p>
+              </div>
+              <span class="ui-stat-icon"><Send :size="17" /></span>
+            </div>
+            <div class="ui-card-body">
+              <form class="ui-form" @submit.prevent="submit">
+                <label class="ui-field">
+                  <span class="ui-label">Phone number</span>
+                  <input
+                    v-model="form.phoneNumber"
+                    class="ui-input"
+                    type="tel"
+                    inputmode="tel"
+                    placeholder="+639171234567"
+                    autocomplete="off"
+                  />
+                </label>
+                <label class="ui-field">
+                  <span class="ui-label">Gateway</span>
+                  <select v-model="form.deviceId" class="ui-select">
+                    <option value="">Any available gateway</option>
+                    <option v-for="device in devices" :key="device.id" :value="device.id">
+                      {{ device.name }}{{ device.active ? ' · online' : ' · idle' }}
+                    </option>
+                  </select>
+                </label>
+                <label class="ui-field">
+                  <span class="ui-label">Message</span>
+                  <textarea
+                    v-model="form.body"
+                    class="ui-textarea"
+                    rows="5"
+                    maxlength="4096"
+                    placeholder="Your appointment is confirmed for 10:30 AM."
+                  />
+                </label>
+                <div class="ui-between">
+                  <p class="ui-help">Sent from the gateway phone's own SIM.</p>
+                  <span :class="['ui-counter', form.body.length > 160 && 'is-over']">
+                    {{ form.body.length }}/160 · {{ segments }} segment{{ segments === 1 ? '' : 's' }}
+                  </span>
+                </div>
+                <button class="ui-btn ui-btn--primary ui-btn--wide" type="submit" :disabled="sending || !canSend">
+                  <span v-if="sending" class="ui-spinner" />
+                  <Send v-else :size="15" />
+                  {{ sending ? 'Queueing...' : 'Queue message' }}
+                </button>
+              </form>
+              <div class="ui-notice ui-notice--info" style="margin-top: 14px; padding: 10px 11px">
+                <Smartphone :size="15" />
+                <span>Messages wait in the queue until a paired phone claims them.</span>
+              </div>
+            </div>
+          </section>
+        </aside>
 
-    <div class="crm-page-stack">
-      <p v-if="error" class="crm-inline-error">{{ error }}</p>
-      <p v-if="notice" class="feedback success">{{ notice }}</p>
-
-      <div class="row-between">
-        <div class="tab-row" style="margin-bottom: 0">
-          <button
-            v-for="option in (['all', 'inbound', 'outbound'] as Filter[])"
-            :key="option"
-            :class="['tab-button', filter === option && 'is-active']"
-            type="button"
-            @click="setFilter(option)"
-          >
-            {{ titleCase(option) }}
-          </button>
-        </div>
-        <span class="muted">{{ filteredMessages.length }} shown</span>
-      </div>
-
-      <div v-if="loading" class="crm-card">
-        <p class="crm-empty">Loading messages...</p>
-      </div>
-
-      <div v-else-if="!filteredMessages.length" class="crm-card">
-        <p class="crm-empty">No messages yet. Queue one from the composer.</p>
-      </div>
-
-      <div v-else class="message-list">
-        <article
-          v-for="message in filteredMessages"
-          :key="message.id"
-          :class="['message-row', message.direction === 'inbound' ? 'is-inbound' : 'is-outbound']"
-        >
-          <div class="message-meta">
-            <strong>{{ message.direction === 'inbound' ? 'Inbound' : 'Outbound' }}</strong>
-            <span>{{ message.phoneNumber }}</span>
-            <span>{{ formatRelative(message.createdAt) }}</span>
-            <span>{{ message.deviceName || 'Any gateway' }}</span>
+        <section class="ui-card ui-feed">
+          <div class="ui-card-header">
+            <div>
+              <p class="ui-card-kicker">Message feed</p>
+              <h2 class="ui-card-title">All traffic</h2>
+              <p class="ui-card-subtitle">
+                {{ filteredMessages.length }} message{{ filteredMessages.length === 1 ? '' : 's' }} shown
+              </p>
+            </div>
+            <span class="ui-chip ui-chip--neutral">{{ messages.length }} total</span>
           </div>
-          <div>
-            <p class="message-body">{{ message.body }}</p>
-            <p v-if="message.failureCode" class="message-error">
-              {{ titleCase(message.failureCode) }}<template v-if="message.errorMessage"> · {{ message.errorMessage }}</template>
-            </p>
-            <p v-if="message.attempts > 1" class="muted">Attempt {{ message.attempts }}</p>
+
+          <div class="ui-feed-toolbar">
+            <div class="ui-feed-toolbar-left">
+              <div class="ui-segmented">
+                <button
+                  v-for="option in (['all', 'inbound', 'outbound'] as Filter[])"
+                  :key="option"
+                  :class="['ui-segment', filter === option && 'is-active']"
+                  type="button"
+                  @click="filter = option"
+                >
+                  {{ option === 'all' ? 'All' : option === 'inbound' ? 'Inbound' : 'Outbound' }}
+                </button>
+              </div>
+            </div>
+            <div class="ui-feed-toolbar-right">
+              <label class="ui-search">
+                <Search :size="15" />
+                <input v-model="query" class="ui-input" type="search" placeholder="Search messages" />
+              </label>
+            </div>
           </div>
-          <div class="message-actions">
-            <span :class="['status-pill', statusClass(message.status)]">
-              {{ titleCase(message.status) }}
-            </span>
-            <span class="muted">{{ formatDate(message.createdAt) }}</span>
-            <button
-              v-if="message.direction === 'outbound' && message.status === 'failed'"
-              class="crm-button crm-button-secondary"
-              type="button"
-              :disabled="retryingId === message.id"
-              @click="retry(message)"
+
+          <div v-if="loading" class="ui-loading-card">
+            <UiSkeleton width="100%" height="52px" />
+            <UiSkeleton width="100%" height="52px" />
+            <UiSkeleton width="100%" height="52px" />
+          </div>
+
+          <div v-else-if="!filteredMessages.length" class="ui-card-body">
+            <UiEmpty
+              :title="messages.length ? 'No messages match' : 'No messages yet'"
+              :text="
+                messages.length
+                  ? 'Try a different direction or search term.'
+                  : 'Queue a message from the composer to start the conversation.'
+              "
             >
-              {{ retryingId === message.id ? 'Retrying...' : 'Retry' }}
-            </button>
+              <template #icon><MessageSquare :size="22" /></template>
+            </UiEmpty>
           </div>
-        </article>
+
+          <div v-else class="ui-message-list">
+            <article
+              v-for="message in filteredMessages"
+              :key="message.id"
+              class="ui-message-row"
+            >
+              <span :class="['ui-message-icon', message.direction === 'outbound' && 'is-out']">
+                <ArrowDownLeft v-if="message.direction === 'inbound'" :size="16" />
+                <ArrowUpRight v-else :size="16" />
+              </span>
+              <div class="ui-message-main">
+                <div class="ui-message-phone">
+                  {{ message.phoneNumber }}
+                  <UiStatus :status="message.status" />
+                </div>
+                <p class="ui-message-preview">{{ message.body }}</p>
+                <p v-if="message.failureCode" class="ui-message-error">
+                  {{ message.errorMessage || message.failureCode }}
+                </p>
+                <p v-if="message.attempts > 1" class="ui-help">
+                  Attempt {{ message.attempts }} · {{ message.deviceName || 'Any gateway' }}
+                </p>
+              </div>
+              <div class="ui-message-side">
+                <span class="ui-message-time">{{ formatRelative(message.createdAt) }}</span>
+                <span class="ui-faint" style="font-size: 9.5px">
+                  {{ message.deviceName || 'Any gateway' }}
+                </span>
+                <button
+                  v-if="message.direction === 'outbound' && message.status === 'failed'"
+                  class="ui-btn ui-btn--secondary ui-btn--sm"
+                  type="button"
+                  :disabled="retryingId === message.id"
+                  @click="retry(message)"
+                >
+                  <RotateCcw :size="13" />
+                  {{ retryingId === message.id ? 'Retrying...' : 'Retry' }}
+                </button>
+              </div>
+            </article>
+          </div>
+        </section>
       </div>
     </div>
   </WorkspaceShell>

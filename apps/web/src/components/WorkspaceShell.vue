@@ -1,14 +1,27 @@
 <script setup lang="ts">
+import {
+  BookOpen,
+  CircleHelp,
+  KeyRound,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  MessageSquare,
+  QrCode,
+  Smartphone,
+  X,
+} from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { apiFetch } from '../services/api'
 import { logoutSession, sessionState } from '../services/session'
+import UiAvatar from './ui/UiAvatar.vue'
 
 const props = defineProps<{
   title: string
   description: string
-  asidePosition?: 'start' | 'end'
+  eyebrow?: string
 }>()
 
 const route = useRoute()
@@ -17,12 +30,11 @@ const sidebarOpen = ref(false)
 const resending = ref(false)
 const resendMessage = ref('')
 
-const navItems = [
-  { label: 'Overview', to: '/dashboard', key: 'dashboard' },
-  { label: 'Devices', to: '/devices', key: 'devices' },
-  { label: 'Messages', to: '/messages', key: 'messages' },
-  { label: 'API keys', to: '/api-keys', key: 'api-keys' },
-  { label: 'Connect phone', to: '/onboarding', key: 'onboarding' },
+const mainNav = [
+  { label: 'Overview', to: '/dashboard', key: 'dashboard', icon: LayoutDashboard },
+  { label: 'Devices', to: '/devices', key: 'devices', icon: Smartphone },
+  { label: 'Messages', to: '/messages', key: 'messages', icon: MessageSquare },
+  { label: 'API keys', to: '/api-keys', key: 'api-keys', icon: KeyRound },
 ]
 
 const activeKey = computed(() => {
@@ -60,112 +72,155 @@ async function resendVerification() {
 </script>
 
 <template>
-  <div class="crm-page">
-    <div class="crm-app">
-      <div v-if="sidebarOpen" class="crm-sidebar-overlay" @click="sidebarOpen = false"></div>
+  <div class="ui-shell">
+    <div v-if="sidebarOpen" class="ui-sidebar-overlay" @click="sidebarOpen = false" />
 
-      <aside
-        id="crm-sidebar"
-        class="crm-sidebar"
-        :class="{ 'is-open': sidebarOpen }"
-        aria-label="Workspace navigation"
+    <aside class="ui-sidebar" :class="{ 'is-open': sidebarOpen }" aria-label="Workspace navigation">
+      <router-link class="ui-brand" to="/dashboard" aria-label="TxtFlow home">
+        <span class="ui-brand-mark">
+          <img src="/logo.svg" alt="" />
+        </span>
+        <span>
+          <span class="ui-brand-name">TxtFlow</span>
+          <span class="ui-brand-sub">SMS platform</span>
+        </span>
+      </router-link>
+      <button
+        class="ui-icon-btn ui-sidebar-close"
+        type="button"
+        aria-label="Close navigation"
+        @click="sidebarOpen = false"
       >
-        <router-link class="crm-logo-wrap" to="/dashboard" aria-label="TxtFlow dashboard">
-          <span class="crm-brand-row">
-            <img src="/logo.png" alt="" class="crm-logo-img" />
-            <strong class="crm-brand-name">TxtFlow</strong>
-          </span>
-          <p class="crm-logo-sub">SMS platform</p>
-        </router-link>
+        <X :size="17" />
+      </button>
 
-        <nav class="crm-nav" aria-label="Main navigation">
-          <router-link
-            v-for="item in navItems"
-            :key="item.key"
-            :to="item.to"
-            :class="['crm-nav-item', activeKey === item.key && 'is-active']"
-            :aria-current="activeKey === item.key ? 'page' : undefined"
-          >
-            <span class="crm-nav-marker" aria-hidden="true" />
-            <span>{{ item.label }}</span>
-          </router-link>
-        </nav>
-
-        <div class="crm-sidebar-bottom">
-          <router-link class="crm-side-button" to="/docs">Documentation</router-link>
-          <button class="crm-side-button" type="button" @click="logout">Logout</button>
+      <div class="ui-workspace">
+        <UiAvatar :name="sessionState.workspace?.name || sessionState.user?.name" />
+        <div class="ui-workspace-copy">
+          <span class="ui-workspace-name">{{ sessionState.workspace?.name || 'Personal workspace' }}</span>
+          <span class="ui-workspace-role">{{ sessionState.workspace?.role || 'owner' }} workspace</span>
         </div>
-      </aside>
+      </div>
 
-      <main class="crm-main">
-        <header class="crm-topbar">
+      <p class="ui-nav-label">Workspace</p>
+      <nav class="ui-nav" aria-label="Workspace">
+        <router-link
+          v-for="item in mainNav"
+          :key="item.key"
+          :to="item.to"
+          :class="['ui-nav-item', activeKey === item.key && 'is-active']"
+          :aria-current="activeKey === item.key ? 'page' : undefined"
+        >
+          <component :is="item.icon" :size="17" :stroke-width="1.9" />
+          <span>{{ item.label }}</span>
+        </router-link>
+      </nav>
+
+      <p class="ui-nav-label" style="margin-top: 20px">Setup</p>
+      <nav class="ui-nav" aria-label="Setup">
+        <router-link
+          to="/onboarding"
+          :class="['ui-nav-item', activeKey === 'onboarding' && 'is-active']"
+          :aria-current="activeKey === 'onboarding' ? 'page' : undefined"
+        >
+          <QrCode :size="17" :stroke-width="1.9" />
+          <span>Connect phone</span>
+        </router-link>
+      </nav>
+
+      <div class="ui-sidebar-spacer" />
+
+      <div class="ui-sidebar-cta">
+        <div class="ui-sidebar-cta-icon">
+          <Smartphone :size="17" :stroke-width="1.9" />
+        </div>
+        <p class="ui-sidebar-cta-title">Run a gateway</p>
+        <p class="ui-sidebar-cta-text">
+          Pair an Android phone and send from your own SIM.
+        </p>
+        <router-link class="ui-btn ui-btn--light ui-btn--sm" to="/onboarding">
+          Connect a phone
+        </router-link>
+      </div>
+
+      <div class="ui-sidebar-bottom">
+        <router-link class="ui-sidebar-link" to="/docs">
+          <BookOpen :size="16" :stroke-width="1.9" />
+          Documentation
+        </router-link>
+        <div class="ui-user">
+          <UiAvatar :name="sessionState.user?.name" light />
+          <div class="ui-user-copy">
+            <span class="ui-user-name">{{ sessionState.user?.name }}</span>
+            <span class="ui-user-email">{{ sessionState.user?.email }}</span>
+          </div>
+          <button class="ui-icon-btn" type="button" aria-label="Log out" title="Log out" @click="logout">
+            <LogOut :size="15" />
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="ui-main">
+      <header class="ui-topbar">
+        <div class="ui-row" style="gap: 8px">
           <button
-            class="crm-menu-toggle"
+            class="ui-icon-btn ui-menu-btn"
             type="button"
+            aria-label="Toggle navigation"
             :aria-expanded="sidebarOpen"
-            aria-controls="crm-sidebar"
-            aria-label="Toggle sidebar menu"
             @click="sidebarOpen = !sidebarOpen"
           >
-            <span class="mobile-menu-icon" :class="{ 'is-open': sidebarOpen }">
-              <span></span>
-              <span></span>
-              <span></span>
-            </span>
+            <Menu v-if="!sidebarOpen" :size="18" />
+            <X v-else :size="18" />
           </button>
+          <div class="ui-breadcrumb">
+            <span>{{ sessionState.workspace?.name || 'Workspace' }}</span>
+            <span class="ui-breadcrumb-sep">/</span>
+            <strong>{{ props.title }}</strong>
+          </div>
+        </div>
 
-          <div class="crm-topbar-meta">
-            <span class="crm-topbar-pill">{{ sessionState.workspace?.name }}</span>
-            <span class="crm-topbar-pill">{{ sessionState.user?.email }}</span>
+        <div class="ui-topbar-actions">
+          <span class="ui-topbar-pill">Free beta</span>
+          <router-link class="ui-icon-btn" to="/docs" aria-label="Documentation" title="Documentation">
+            <CircleHelp :size="17" />
+          </router-link>
+          <UiAvatar :name="sessionState.user?.name" />
+        </div>
+      </header>
+
+      <div class="ui-page">
+        <div
+          v-if="sessionState.user && !sessionState.user.emailVerified"
+          class="ui-notice ui-notice--warning"
+          style="margin-bottom: 18px; align-items: center; justify-content: space-between; flex-wrap: wrap"
+        >
+          <div class="ui-row" style="gap: 8px">
+            <CircleHelp :size="17" />
+            <span>
+              <strong>Verify your email to finish setup.</strong>
+              <span v-if="resendMessage" class="ui-faint"> {{ resendMessage }}</span>
+            </span>
+          </div>
+          <button class="ui-btn ui-btn--secondary ui-btn--sm" type="button" :disabled="resending" @click="resendVerification">
+            {{ resending ? 'Sending...' : 'Resend email' }}
+          </button>
+        </div>
+
+        <header class="ui-page-header">
+          <div class="ui-page-header-copy">
+            <p class="ui-page-eyebrow">{{ props.eyebrow || 'Workspace' }}</p>
+            <h1 class="ui-page-title">{{ props.title }}</h1>
+            <p class="ui-page-subtitle">{{ props.description }}</p>
+          </div>
+          <div v-if="$slots.actions" class="ui-page-actions">
+            <slot name="actions" />
           </div>
         </header>
 
-        <section
-          v-if="sessionState.user && !sessionState.user.emailVerified"
-          class="crm-verify-banner"
-        >
-          <div>
-            <strong>Verify your email to finish setup.</strong>
-            <p>We sent a verification link when you signed up.</p>
-          </div>
-          <div class="crm-verify-actions">
-            <span v-if="resendMessage" class="muted">{{ resendMessage }}</span>
-            <button class="crm-button crm-button-secondary" type="button" :disabled="resending" @click="resendVerification">
-              {{ resending ? 'Sending...' : 'Resend email' }}
-            </button>
-          </div>
-        </section>
-
-        <section class="crm-profile-header">
-          <div class="crm-profile-copy">
-            <p class="crm-overline">{{ sessionState.workspace?.name || 'Workspace' }}</p>
-            <h1>{{ props.title }}</h1>
-            <p>{{ props.description }}</p>
-          </div>
-
-          <div class="crm-profile-side">
-            <div class="crm-avatar">{{ sessionState.user?.name?.slice(0, 1) || 'T' }}</div>
-            <div>
-              <strong>{{ sessionState.user?.name }}</strong>
-              <p>{{ sessionState.user?.createdAt ? 'Workspace active' : 'Account' }}</p>
-            </div>
-            <slot name="header-actions" />
-          </div>
-        </section>
-
-        <section
-          class="crm-content-area"
-          :class="{ 'is-single': !$slots.aside, 'is-aside-end': props.asidePosition === 'end' }"
-        >
-          <aside v-if="$slots.aside" class="crm-activity-panel">
-            <slot name="aside" />
-          </aside>
-
-          <section class="crm-main-panel">
-            <slot />
-          </section>
-        </section>
-      </main>
-    </div>
+        <slot />
+      </div>
+    </main>
   </div>
 </template>
