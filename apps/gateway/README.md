@@ -1,21 +1,111 @@
 # TxtFlow Gateway
 
-The Android gateway app. Package: `app.txtflow.gateway`. License: Apache-2.0.
+The Android app that turns a phone into the TxtFlow SMS gateway.
 
-The gateway is a thin runtime, not a messaging app:
+- Package: `app.txtflow.gateway`
+- One build for every account and self-hosted instance
+- Pair once by QR or short code
+- All configuration is server-driven
+- No local contacts, threads, groups, schedules, or message history
+- License: Apache-2.0
 
-- Pair once by QR or short code.
-- Fetch server-controlled configuration.
-- Send queued SMS; receive SMS; report sent/delivered/failed.
-- Report SIM, phone number, permissions, battery, app version, and logs.
-- Show status, permissions, SIM, recent diagnostics.
+## What it does
 
-It does **not** contain contacts, groups, threads, schedules, or automations. It
-does **not** require an API URL, custom headers, gateway token, or webhook URL.
+1. Pairs with a short-lived code and stores a device token in Android secure
+   storage.
+2. Fetches its configuration: polling interval, preferred SIM, dashboard URL, and
+   config version.
+3. Sends heartbeats with app version, phone number, SIMs, battery, network,
+   permissions, and last poll time.
+4. Claims queued outbound messages, sends them through the selected SIM, and
+   reports sent/delivered/failed.
+5. Receives SMS, forwards them to the platform, and shows a local notification.
+6. Keeps a local status outbox so reports survive app restarts and network loss.
 
-Permissions: SMS send/receive, phone state/number for SIM selection, notifications,
-and camera for QR. No default-SMS role, no inbox reading.
+## Permissions
 
-The legacy Flutter prototype lives in the archived repository. Its useful pieces
-(telephony fork, status receiver, QR scanner, theme) will be migrated here during
-WP4.
+- `SEND_SMS`, `RECEIVE_SMS`
+- `READ_PHONE_STATE`, `READ_PHONE_NUMBERS` for SIMs and the sender number
+- `POST_NOTIFICATIONS`
+- `CAMERA` for QR pairing
+- `INTERNET`, `ACCESS_NETWORK_STATE`
+- `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`
+- Battery optimization exemption is optional but recommended
+
+The app does **not** request `READ_SMS`, `WRITE_SMS`, MMS permissions, contacts,
+or the default-SMS role. It runs beside the user's normal messaging app.
+
+## How delivery works
+
+- The server claims outbound messages with a lease.
+- The app sends through `SmsManager` with a selected SIM subscription.
+- The native sent/delivered receiver writes status events to
+  `FlutterSharedPreferences` (`status_outbox`).
+- The Dart gateway drains that outbox and reports each status to
+  `/device/v1/messages/{id}/status`.
+- Inbound SMS goes to `/device/v1/inbound`; failures are queued locally and
+  retried.
+- Status reports and inbound posts are idempotent. The server deduplicates.
+
+The app is at-most-once on the server side: it never re-sends a message that was
+already claimed. A lease expiry becomes a visible failure.
+
+## Background behavior
+
+- Foreground: checks every 60 seconds while the app is open.
+- Background: Workmanager periodic task, minimum 15 minutes, network required.
+- A persistent foreground service and FCM wake-ups are future work.
+- Battery optimization exemptions and OEM background policies still matter.
+
+## Local development
+
+```bash
+cd apps/gateway
+flutter pub get
+flutter analyze
+flutter test
+flutter run -d emulator-5554
+```
+
+Build a debug APK:
+
+```bash
+flutter build apk --debug
+```
+
+### Pairing against a local API
+
+The API is on the host at `http://127.0.0.1:8000`. From the Android emulator the
+host is `http://10.0.2.2:8000`:
+
+1. Start Postgres and the API.
+2. Run the app.
+3. Tap **Enter a code manually**.
+4. Server URL: `http://10.0.2.2:8000`
+5. Pairing code: create one from the dashboard's **Connect phone** page.
+6. Tap **Connect this phone**.
+
+The API's `TRUSTED_HOSTS` must include `10.0.2.2` for emulator testing. The
+development `.env.example` includes it.
+
+## Release signing
+
+The app does not ship a release key in this repository. `android/key.properties`
+is git-ignored. Until a key is configured, release builds fall back to the debug
+signing key. A public release requires a dedicated keystore that is backed up
+offline; losing it prevents updates to existing installs.
+
+## Attribution
+
+The app uses a modified copy of the `telephony` Flutter plugin in
+`packages/s_telephony` (MIT). TxtFlow's changes are SIM-aware sending,
+sent/delivered status callbacks, and removal of system SMS provider writes. See
+the plugin's `LICENSE` and `README.md`.
+
+## Known limitations
+
+- No FCM, so background delivery can wait for the Workmanager window.
+- No local message history or contacts by design.
+- Android carrier SMS rate limits apply.
+- Play Protect may warn when installing a sideloaded SMS app.
+- The signed APK, checksums, and update manifest are the next release milestone.

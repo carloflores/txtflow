@@ -11,12 +11,12 @@ or webhook configuration. Pairing is a QR scan (or a short code), and all
 configuration is server-driven. One build serves every user and every self-hosted
 instance.
 
-> **Status:** the backend contract and the first web dashboard slice are working:
-> accounts, personal workspaces, email verification, device pairing, per-device
-> tokens, server-driven config, message claims/statuses, inbound dedupe, API keys,
-> QR onboarding, device management, message compose/status, and API key management.
-> The thin Android gateway is the next build slice. The legacy prototype is archived
-> outside this repository.
+> **Status:** the platform loop is working end-to-end. The API provides accounts,
+> workspaces, pairing, delivery claims/statuses, inbound dedupe, and API keys. The
+> web dashboard covers onboarding, devices, messages, and API keys. The thin Android
+> gateway pairs by QR/code, syncs config, sends/receives SMS, and reports native
+> delivery statuses. The signed APK release, update manifest, and full docs site are
+> the next milestone. The legacy prototype is archived outside this repository.
 
 ## Why
 

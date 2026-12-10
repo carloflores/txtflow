@@ -1,0 +1,41 @@
+name: Gateway
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/gateway/**"
+      - ".github/workflows/gateway.yml"
+  pull_request:
+    paths:
+      - "apps/gateway/**"
+      - ".github/workflows/gateway.yml"
+
+jobs:
+  analyze-test-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.35.7"
+          channel: stable
+          cache: true
+
+      - name: Install
+        working-directory: apps/gateway
+        run: flutter pub get
+
+      - name: Analyze
+        working-directory: apps/gateway
+        run: flutter analyze
+
+      - name: Test
+        working-directory: apps/gateway
+        run: flutter test
+
+      - name: Build debug APK
+        working-directory: apps/gateway
+        run: flutter build apk --debug

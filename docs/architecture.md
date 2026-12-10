@@ -58,17 +58,22 @@ the personal workspace by default. Cross-workspace access is a 404, not a leak.
   stores the raw token in Android secure storage. [WP2]
 - **API keys:** workspace-scoped, prefixed, hashed at rest, revocable. [WP6]
 
-## Device protocol (planned, v1)
+## Device protocol (v1, implemented)
 
 - `POST /device/v1/pair` — pairing code + device info → device token.
 - `GET /device/v1/config` — server-controlled configuration and version.
-- `POST /device/v1/heartbeat` — status, battery, network, app version; returns
-  changed config.
+- `POST /device/v1/heartbeat` — status, battery, network, app version, SIMs,
+  permissions; returns the current config.
 - `GET /device/v1/messages` — lease-based claim of queued messages.
 - `POST /device/v1/messages/{id}/status` — idempotent sent/delivered/failed.
 - `POST /device/v1/inbound` — received SMS, deduplicated.
-- `POST /device/v1/logs` — structured diagnostics.
-- `GET /device/v1/commands` — pause/resume, sync config, test send.
+
+The gateway app stores status events from the native `SmsManager` callbacks in a
+shared-preferences outbox and the Dart poll reports them. Inbound posts and status
+posts are retried until the server accepts them or the event is invalid.
+
+Planned: `POST /device/v1/logs` and `GET /device/v1/commands` for remote
+diagnostics and pause/resume/test actions.
 
 ## Delivery semantics
 

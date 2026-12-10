@@ -324,6 +324,7 @@ def build_config(device: Device, workspace: Workspace) -> DeviceConfigOut:
         config_version=device.config_version,
         min_polling_interval_minutes=settings.min_polling_interval_minutes,
         max_polling_interval_minutes=settings.max_polling_interval_minutes,
+        dashboard_url=settings.web_base_url.rstrip("/"),
         server_time=utcnow(),
     )
 

@@ -59,6 +59,7 @@ class DeviceConfigOut(APIModel):
     config_version: int
     min_polling_interval_minutes: int
     max_polling_interval_minutes: int
+    dashboard_url: str
     server_time: datetime
 
 

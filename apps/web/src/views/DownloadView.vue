@@ -8,18 +8,19 @@ import PublicShell from '../components/PublicShell.vue'
       <p class="eyebrow">Android gateway</p>
       <h1>Install TxtFlow Gateway</h1>
       <p>
-        TxtFlow is distributed as a signed APK. The new platform gateway is in active
-        development; this page will host the first beta build. It will be one app for
-        every account and every self-hosted instance.
+        TxtFlow is distributed as a signed APK. The gateway works end-to-end against
+        the platform; this page will host the first signed beta build, with checksums
+        and update notes. One app serves every account and self-hosted instance.
       </p>
 
       <div class="download-status" style="margin-top: 24px">
         <div>
-          <strong>Current status: gateway build in progress.</strong>
+          <strong>Current status: signed release packaging in progress.</strong>
           <p style="margin: 0">
-            The backend already supports pairing, configuration, message delivery, and
-            API keys. The thin Android app is the next milestone. No old debug APKs are
-            offered here.
+            Pairing, configuration sync, inbound SMS, outbound send, and native
+            sent/delivered reporting are working in development. The signed APK,
+            checksum, update manifest, and Play Protect guide are the next milestone.
+            No old debug APKs are offered here.
           </p>
         </div>
       </div>
