@@ -96,13 +96,19 @@ Tests cover device access, message reads, API keys, and workspace headers.
 
 ## Transport and hosting
 
-- Serve the dashboard and API over HTTPS. The Android app supports HTTP for
-  local development but production should use TLS.
-- Sessions use secure cookies when the public URL is HTTPS.
+- Serve the dashboard and API over HTTPS. Release Android builds reject HTTP;
+  debug builds allow it only for localhost and the Android emulator.
+- Sessions use secure cookies when the public URL is HTTPS. Production refuses
+  to start with insecure cookies.
+- The gateway keeps its device token in Android encrypted storage. Release
+  builds disable cleartext traffic and cloud backup, and incoming-SMS
+  notifications do not show message contents.
 - Uploaded files (where the platform supports them) are served as forced
   downloads and are scoped to the owner.
 - Security headers include content-type protection, frame denial, referrer
-  policy, and permissions policy.
+  policy, permissions policy, and a content security policy. Interactive API
+  documentation exposes the OpenAPI schema; set `ENABLE_API_DOCS=false` when it
+  is not needed in production.
 
 Self-hosted operators are responsible for TLS, database access, backups, and
 patching on their own infrastructure.

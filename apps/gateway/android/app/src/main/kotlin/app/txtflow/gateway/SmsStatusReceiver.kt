@@ -50,7 +50,6 @@ private object SmsStatusStore {
         context: Context,
         messageId: String,
         status: String,
-        address: String?,
         failureCode: String?,
         errorMessage: String?,
     ) {
@@ -62,7 +61,6 @@ private object SmsStatusStore {
                     put("id", UUID.randomUUID().toString())
                     put("messageId", messageId)
                     put("status", status)
-                    put("address", address)
                     put("failureCode", failureCode)
                     put("errorMessage", errorMessage)
                     put("createdAt", System.currentTimeMillis())
@@ -94,7 +92,6 @@ class SmsStatusReceiver : BroadcastReceiver() {
 
         const val EXTRA_REQUEST_KEY = "requestKey"
         const val EXTRA_MESSAGE_ID = "messageId"
-        const val EXTRA_ADDRESS = "address"
         const val EXTRA_PART_COUNT = "partCount"
     }
 
@@ -103,13 +100,12 @@ class SmsStatusReceiver : BroadcastReceiver() {
         val action = intent.action ?: return
         val requestKey = intent.getStringExtra(EXTRA_REQUEST_KEY) ?: return
         val messageId = intent.getStringExtra(EXTRA_MESSAGE_ID) ?: return
-        val address = intent.getStringExtra(EXTRA_ADDRESS)
         val partCount = intent.getIntExtra(EXTRA_PART_COUNT, 1).coerceAtLeast(1)
         val state = SmsStatusStore.readState(context, requestKey)
 
         when (action) {
-            ACTION_SMS_SENT -> handleSent(context, requestKey, state, partCount, messageId, address)
-            ACTION_SMS_DELIVERED -> handleDelivered(context, requestKey, state, partCount, messageId, address)
+            ACTION_SMS_SENT -> handleSent(context, requestKey, state, partCount, messageId)
+            ACTION_SMS_DELIVERED -> handleDelivered(context, requestKey, state, partCount, messageId)
         }
     }
 
@@ -119,7 +115,6 @@ class SmsStatusReceiver : BroadcastReceiver() {
         state: JSONObject,
         partCount: Int,
         messageId: String,
-        address: String?,
     ) {
         if (state.optBoolean("terminal", false)) return
 
@@ -127,7 +122,7 @@ class SmsStatusReceiver : BroadcastReceiver() {
             val (failureCode, errorMessage) = mapSendFailure(resultCode)
             state.put("terminal", true)
             SmsStatusStore.writeState(context, requestKey, state)
-            SmsStatusStore.appendUpdate(context, messageId, "failed", address, failureCode, errorMessage)
+            SmsStatusStore.appendUpdate(context, messageId, "failed", failureCode, errorMessage)
             SmsStatusStore.clearState(context, requestKey)
             return
         }
@@ -136,7 +131,7 @@ class SmsStatusReceiver : BroadcastReceiver() {
         state.put("sentCount", sentCount)
         if (sentCount >= partCount && !state.optBoolean("sentRecorded", false)) {
             state.put("sentRecorded", true)
-            SmsStatusStore.appendUpdate(context, messageId, "sent", address, null, null)
+            SmsStatusStore.appendUpdate(context, messageId, "sent", null, null)
         }
         SmsStatusStore.writeState(context, requestKey, state)
     }
@@ -147,7 +142,6 @@ class SmsStatusReceiver : BroadcastReceiver() {
         state: JSONObject,
         partCount: Int,
         messageId: String,
-        address: String?,
     ) {
         if (state.optBoolean("terminal", false)) return
 
@@ -158,7 +152,6 @@ class SmsStatusReceiver : BroadcastReceiver() {
                 context,
                 messageId,
                 "failed",
-                address,
                 "delivery_failed",
                 "The carrier did not confirm delivery.",
             )
@@ -171,7 +164,7 @@ class SmsStatusReceiver : BroadcastReceiver() {
         if (deliveredCount >= partCount && !state.optBoolean("deliveredRecorded", false)) {
             state.put("deliveredRecorded", true)
             state.put("terminal", true)
-            SmsStatusStore.appendUpdate(context, messageId, "delivered", address, null, null)
+            SmsStatusStore.appendUpdate(context, messageId, "delivered", null, null)
             SmsStatusStore.clearState(context, requestKey)
             return
         }

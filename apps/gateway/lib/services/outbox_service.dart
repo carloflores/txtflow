@@ -122,15 +122,13 @@ class OutboxService {
   static Future<void> enqueueSendFailure({
     required SettingsStore settings,
     required DeviceMessage message,
-    required Object error,
   }) async {
     await settings.enqueueStatus({
       'id': '${DateTime.now().microsecondsSinceEpoch}-${message.id}',
       'messageId': message.id,
       'status': 'failed',
-      'address': message.address,
       'failureCode': 'send_error',
-      'errorMessage': error.toString(),
+      'errorMessage': 'The gateway could not hand the message to Android.',
       'createdAt': DateTime.now().millisecondsSinceEpoch,
     });
   }

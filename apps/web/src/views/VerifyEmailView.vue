@@ -1,18 +1,20 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import AuthShell from '../components/AuthShell.vue'
 import { apiFetch } from '../services/api'
 import { ensureSession, sessionState } from '../services/session'
 
 const route = useRoute()
+const router = useRouter()
 const loading = ref(true)
 const verified = ref(false)
 const error = ref('')
 
 onMounted(async () => {
   const token = typeof route.query.token === 'string' ? route.query.token : ''
+  if (token) void router.replace({ path: route.path })
   if (!token) {
     error.value = 'This verification link is missing a token.'
     loading.value = false

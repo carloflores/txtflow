@@ -1,6 +1,14 @@
 from __future__ import annotations
 
+from datetime import timedelta
+
 from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from app.core.config import settings
+from app.core.database import SessionLocal
+from app.core.time import utcnow
+from app.modules.auth.models import UserSession
 
 from .helpers import csrf_headers, signup, token_from_last_email
 
@@ -159,3 +167,53 @@ def test_create_workspace(client: TestClient) -> None:
     listed = client.get("/api/workspaces")
     assert listed.status_code == 200
     assert len(listed.json()) == 2
+
+
+def test_health_does_not_reveal_deployment_details(client: TestClient) -> None:
+    response = client.get("/api/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+    assert "environment" not in response.text
+    assert "version" not in response.text
+
+
+def test_validation_errors_do_not_echo_submitted_values(client: TestClient) -> None:
+    secret = "tiny123"
+    response = client.post(
+        "/api/auth/signup",
+        json={"name": "A", "email": "not-an-email", "password": secret},
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "validation_error"
+    assert secret not in response.text
+    assert '"input"' not in response.text
+
+
+def test_oversized_request_body_is_rejected(client: TestClient) -> None:
+    response = client.post(
+        "/api/auth/login",
+        content=b"x" * (settings.max_request_body_bytes + 1),
+        headers={"Content-Type": "application/json"},
+    )
+    assert response.status_code == 413
+    assert response.json()["error"]["code"] == "payload_too_large"
+
+
+def test_idle_sessions_expire(client: TestClient) -> None:
+    signup(client)
+
+    with SessionLocal() as db:
+        session = db.scalar(select(UserSession))
+        assert session is not None
+        session.last_used_at = utcnow() - timedelta(days=settings.session_idle_days + 1)
+        db.commit()
+
+    assert client.get("/api/auth/me").status_code == 401
+
+
+def test_api_responses_have_security_headers(client: TestClient) -> None:
+    response = client.get("/api/health")
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "DENY"
+    assert response.headers["cache-control"] == "no-store"
+    assert "frame-ancestors 'none'" in response.headers["content-security-policy"]

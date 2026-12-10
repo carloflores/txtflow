@@ -1,11 +1,13 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.deps import (
     WorkspaceContext,
+    enforce_rate_limit,
     get_current_user,
     get_workspace_context,
     require_csrf,
@@ -58,9 +60,18 @@ def rename_workspace(
 @router.post("/workspaces", status_code=201, response_model=WorkspaceOut)
 def add_workspace(
     payload: WorkspaceCreate,
+    request: Request,
     current_user: User = Depends(get_current_user),
     _csrf: None = Depends(require_csrf),
     db: Session = Depends(get_db),
 ) -> WorkspaceOut:
+    enforce_rate_limit(
+        request,
+        scope="workspaces:create",
+        limit=settings.workspace_create_limit,
+        window_seconds=settings.workspace_create_window_seconds,
+        identifier=str(current_user.id),
+        per_ip=False,
+    )
     workspace, role = create_workspace(db, user=current_user, name=payload.name)
     return workspace_out(workspace, role)

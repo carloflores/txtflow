@@ -2,12 +2,14 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.deps import (
     WorkspaceContext,
+    enforce_rate_limit,
     get_current_user,
     get_workspace_context,
     require_csrf,
@@ -38,12 +40,21 @@ router = APIRouter(prefix="/api/devices", tags=["devices"])
 @router.post("/pairing-codes", status_code=status.HTTP_201_CREATED, response_model=PairingCodeOut)
 def create_device_pairing_code(
     payload: PairingCodeCreate,
+    request: Request,
     current_user: User = Depends(get_current_user),
     context: WorkspaceContext = Depends(get_workspace_context),
     _csrf: None = Depends(require_csrf),
     db: Session = Depends(get_db),
 ) -> PairingCodeOut:
     require_role(context, {"owner", "admin"})
+    enforce_rate_limit(
+        request,
+        scope="devices:pairing-create",
+        limit=settings.pairing_create_limit,
+        window_seconds=settings.pairing_create_window_seconds,
+        identifier=str(context.workspace.id),
+        per_ip=False,
+    )
     pairing, code = create_pairing_code(
         db,
         workspace=context.workspace,

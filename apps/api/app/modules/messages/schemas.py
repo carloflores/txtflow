@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+import json
 from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from app.core.schemas import APIModel
 
@@ -16,12 +17,22 @@ class MessageCreate(APIModel):
     client_message_id: str | None = Field(default=None, max_length=64)
     metadata: dict[str, Any] | None = None
 
+    @field_validator("metadata")
+    @classmethod
+    def validate_metadata(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
+        return _bounded_metadata(value)
+
 
 class PublicMessageCreate(APIModel):
     to: str = Field(min_length=3, max_length=32)
     body: str = Field(min_length=1, max_length=4096)
     device_id: UUID | None = None
     metadata: dict[str, Any] | None = None
+
+    @field_validator("metadata")
+    @classmethod
+    def validate_metadata(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
+        return _bounded_metadata(value)
 
 
 class MessageOut(APIModel):
@@ -68,6 +79,29 @@ class InboundMessageCreate(APIModel):
     external_id: str | None = Field(default=None, max_length=128)
     metadata: dict[str, Any] | None = None
 
+    @field_validator("metadata")
+    @classmethod
+    def validate_metadata(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
+        return _bounded_metadata(value)
+
+    @field_validator("timestamp", "date")
+    @classmethod
+    def validate_timestamp(cls, value: int | None) -> int | None:
+        if value is not None and (value < 0 or value > 4102444800000):
+            raise ValueError("Timestamp is outside the supported range.")
+        return value
+
 
 class MessageListOut(APIModel):
     messages: list[MessageOut]
+
+
+def _bounded_metadata(value: dict[str, Any] | None) -> dict[str, Any] | None:
+    if value is None:
+        return None
+    if len(value) > 50:
+        raise ValueError("Metadata may contain at most 50 keys.")
+    encoded = json.dumps(value, separators=(",", ":"), default=str).encode("utf-8")
+    if len(encoded) > 4096:
+        raise ValueError("Metadata must be 4 KB or smaller.")
+    return value

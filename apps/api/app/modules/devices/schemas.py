@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+import json
 from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import ConfigDict, Field
+from pydantic import ConfigDict, Field, field_validator
 from pydantic.alias_generators import to_camel
 
 from app.core.schemas import APIModel
@@ -90,6 +91,11 @@ class DevicePairRequest(APIModel):
     app_version: str | None = Field(default=None, max_length=32)
     device_info: dict[str, Any] | None = None
 
+    @field_validator("device_info")
+    @classmethod
+    def validate_device_info(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
+        return _bounded_dict(value, name="deviceInfo", max_bytes=8192, max_keys=30)
+
 
 class DevicePairResponse(APIModel):
     device_id: UUID
@@ -113,8 +119,51 @@ class DeviceHeartbeat(APIModel):
     device_info: dict[str, Any] | None = None
     config_version: int | None = None
 
+    @field_validator("permissions")
+    @classmethod
+    def validate_permissions(cls, value: dict[str, bool] | None) -> dict[str, bool] | None:
+        if value is not None and len(value) > 20:
+            raise ValueError("permissions may contain at most 20 keys.")
+        return value
+
+    @field_validator("sims")
+    @classmethod
+    def validate_sims(cls, value: list[DeviceSim] | None) -> list[DeviceSim] | None:
+        if value is not None and len(value) > 8:
+            raise ValueError("At most 8 SIM cards are supported.")
+        return value
+
+    @field_validator("last_poll_at")
+    @classmethod
+    def validate_last_poll_at(cls, value: int | None) -> int | None:
+        if value is not None and (value < 0 or value > 4102444800000):
+            raise ValueError("lastPollAt is outside the supported range.")
+        return value
+
+    @field_validator("device_info")
+    @classmethod
+    def validate_device_info(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
+        return _bounded_dict(value, name="deviceInfo", max_bytes=8192, max_keys=30)
+
 
 class DeviceUpdate(APIModel):
     name: str | None = Field(default=None, min_length=1, max_length=120)
     polling_interval_minutes: int | None = Field(default=None, ge=15, le=1440)
     preferred_sim_subscription_id: int | None = None
+
+
+def _bounded_dict(
+    value: dict[str, Any] | None,
+    *,
+    name: str,
+    max_bytes: int,
+    max_keys: int,
+) -> dict[str, Any] | None:
+    if value is None:
+        return None
+    if len(value) > max_keys:
+        raise ValueError(f"{name} may contain at most {max_keys} keys.")
+    encoded = json.dumps(value, separators=(",", ":"), default=str).encode("utf-8")
+    if len(encoded) > max_bytes:
+        raise ValueError(f"{name} must be {max_bytes // 1024} KB or smaller.")
+    return value

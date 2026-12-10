@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import AuthShell from '../components/AuthShell.vue'
 import { apiFetch } from '../services/api'
 
 const route = useRoute()
+const router = useRouter()
 const token = typeof route.query.token === 'string' ? route.query.token : ''
+if (token) void router.replace({ path: route.path })
 const form = ref({ password: '', confirmPassword: '' })
 const loading = ref(false)
 const success = ref(false)

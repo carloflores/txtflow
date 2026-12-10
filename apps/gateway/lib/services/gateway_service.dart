@@ -112,13 +112,12 @@ class GatewayService {
             serverMessageId: message.id,
           );
           sent++;
-          await settings.addLog('Sent SMS to ${message.address}.');
+          await settings.addLog('Outbound SMS accepted by the radio.');
         } catch (error) {
-          await settings.addLog('Failed to send to ${message.address}: $error');
+          await settings.addLog('Outbound SMS ${message.id} failed: $error');
           await OutboxService.enqueueSendFailure(
             settings: settings,
             message: message,
-            error: error,
           );
         }
       }

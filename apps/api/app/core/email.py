@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import json
+import urllib.error
+import urllib.request
 from dataclasses import dataclass
 
 from .config import settings
@@ -38,6 +41,57 @@ class MemoryEmailBackend(EmailBackend):
         self.messages.clear()
 
 
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Never forward the email API key to a redirect target."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # type: ignore[no-untyped-def]
+        return None
+
+
+class ResendEmailBackend(EmailBackend):
+    """Minimal Resend transport for transactional email.
+
+    Uses the standard library so the API does not need another dependency. The
+    API key is read from settings and never logged. Redirects are rejected so
+    the bearer token cannot be forwarded to another host.
+    """
+
+    endpoint = "https://api.resend.com/emails"
+
+    def __init__(self, api_key: str, from_address: str) -> None:
+        self._api_key = api_key
+        self._from_address = from_address
+        self._opener = urllib.request.build_opener(_NoRedirectHandler)
+
+    def send(self, message: EmailMessage) -> None:
+        payload = json.dumps(
+            {
+                "from": self._from_address,
+                "to": [message.to],
+                "subject": message.subject,
+                "text": message.text,
+            }
+        ).encode("utf-8")
+        request = urllib.request.Request(
+            self.endpoint,
+            data=payload,
+            method="POST",
+            headers={
+                "Authorization": f"Bearer {self._api_key}",
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+        )
+        try:
+            with self._opener.open(request, timeout=10) as response:
+                response.read()
+        except urllib.error.HTTPError as exc:
+            # Do not include response bodies; they can contain recipient details.
+            raise RuntimeError(f"Email delivery failed with status {exc.code}.") from exc
+        except urllib.error.URLError as exc:
+            raise RuntimeError("Email delivery failed: the email service is unreachable.") from exc
+
+
 console_backend = ConsoleEmailBackend()
 memory_backend = MemoryEmailBackend()
 
@@ -45,6 +99,8 @@ memory_backend = MemoryEmailBackend()
 def get_email_backend() -> EmailBackend:
     if settings.email_backend == "memory":
         return memory_backend
+    if settings.email_backend == "resend":
+        return ResendEmailBackend(settings.resend_api_key, settings.email_from)
     return console_backend
 
 

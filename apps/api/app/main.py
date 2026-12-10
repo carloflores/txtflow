@@ -4,6 +4,7 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -66,6 +67,28 @@ def create_app() -> FastAPI:
             headers=exc.headers,
         )
 
+    @app.exception_handler(RequestValidationError)
+    async def handle_validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+        # FastAPI's default handler echoes the submitted value (including
+        # passwords) in the response. Return field names and safe messages only.
+        fields: dict[str, str] = {}
+        for error in exc.errors():
+            location = ".".join(
+                str(part) for part in error.get("loc", ()) if part not in {"body", "query", "path"}
+            )
+            if location:
+                fields.setdefault(location, str(error.get("msg", "Invalid value.")))
+        return JSONResponse(
+            status_code=422,
+            content={
+                "error": {
+                    "code": "validation_error",
+                    "message": "Request validation failed.",
+                    "fields": fields,
+                }
+            },
+        )
+
     app.include_router(auth_router)
     app.include_router(workspaces_router)
     app.include_router(devices_router)
@@ -85,25 +108,13 @@ def create_app() -> FastAPI:
             ping_database()
         except Exception:
             logger.exception("Database health check failed")
-            return JSONResponse(
-                status_code=503,
-                content={"status": "degraded", "database": "unavailable"},
-            )
-        return JSONResponse(
-            content={
-                "status": "ok",
-                "database": "ok",
-                "environment": settings.environment,
-                "version": __version__,
-            }
-        )
+            return JSONResponse(status_code=503, content={"status": "degraded"})
+        return JSONResponse(content={"status": "ok"})
 
     @app.get("/", include_in_schema=False)
     def index() -> dict:
         return {
             "name": settings.app_name,
-            "version": __version__,
-            "environment": settings.environment,
             "docs": "/api/docs" if settings.enable_api_docs else None,
         }
 

@@ -3,11 +3,12 @@ from __future__ import annotations
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Request, status
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.database import get_db
-from app.deps import WorkspaceContext, get_workspace_context, require_csrf
+from app.deps import WorkspaceContext, enforce_rate_limit, get_workspace_context, require_csrf
 from app.modules.messages.schemas import MessageCreate, MessageOut
 from app.modules.messages.service import (
     create_outbound_message,
@@ -23,10 +24,19 @@ router = APIRouter(prefix="/api/messages", tags=["messages"])
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=MessageOut)
 def send_message(
     payload: MessageCreate,
+    request: Request,
     context: WorkspaceContext = Depends(get_workspace_context),
     _csrf: None = Depends(require_csrf),
     db: Session = Depends(get_db),
 ) -> MessageOut:
+    enforce_rate_limit(
+        request,
+        scope="messages:web",
+        limit=settings.web_send_limit,
+        window_seconds=settings.web_send_window_seconds,
+        identifier=str(context.workspace.id),
+        per_ip=False,
+    )
     message, _ = create_outbound_message(
         db,
         workspace=context.workspace,

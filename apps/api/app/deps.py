@@ -47,9 +47,15 @@ class ApiKeyContext:
 
 def client_ip(request: Request) -> str:
     if settings.trust_proxy_headers:
+        # Read from the right: entries to the left of our trusted proxies are
+        # attacker-controlled. Set TRUSTED_PROXY_HOPS to the number of reverse
+        # proxies between the client and the API.
         forwarded_for = request.headers.get("x-forwarded-for", "")
-        if forwarded_for:
-            return forwarded_for.split(",")[0].strip()
+        hops = forwarded_for.split(",")
+        if len(hops) >= settings.trusted_proxy_hops:
+            candidate = hops[-settings.trusted_proxy_hops].strip()
+            if candidate:
+                return candidate
     if request.client is not None:
         return request.client.host
     return "unknown"
@@ -141,9 +147,14 @@ def enforce_rate_limit(
     scope: str,
     limit: int,
     window_seconds: int,
+    identifier: str | None = None,
+    per_ip: bool = True,
 ) -> None:
+    bucket = f"{scope}:{client_ip(request)}" if per_ip else scope
+    if identifier:
+        bucket = f"{bucket}:{identifier}"
     retry_after = rate_limiter.hit(
-        f"{scope}:{client_ip(request)}",
+        bucket,
         limit=limit,
         window_seconds=window_seconds,
     )

@@ -1,3 +1,4 @@
+import DOMPurify from 'dompurify'
 import { marked } from 'marked'
 
 export type DocHeading = {
@@ -40,6 +41,15 @@ export function renderMarkdown(markdown: string): { html: string; headings: DocH
     const id = slugify(text)
     headings.push({ id, text, level: Number(level) })
     return `<h${level} id="${id}">${inner}</h${level}>`
+  })
+
+  // Documentation is repository-authored, but sanitize anyway. This is the
+  // second line of defense if content is ever generated or contributed.
+  html = DOMPurify.sanitize(html, {
+    USE_PROFILES: { html: true },
+    FORBID_TAGS: ['style', 'form', 'textarea', 'select', 'option', 'iframe', 'object', 'embed', 'link', 'meta', 'base'],
+    FORBID_ATTR: ['style'],
+    ALLOW_DATA_ATTR: false,
   })
 
   return { html, headings }

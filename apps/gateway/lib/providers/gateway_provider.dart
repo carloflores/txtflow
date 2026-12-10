@@ -91,6 +91,12 @@ class GatewayProvider extends ChangeNotifier with WidgetsBindingObserver {
         notifyListeners();
         return;
       }
+      if (!PairingPayload.isAllowedServerUrl(credentials.serverUrl)) {
+        await secureStore.clear();
+        await settings.addLog('Stored server URL is not secure; pair again.');
+        notifyListeners();
+        return;
+      }
       _credentials = credentials;
       _attachService();
       await _refreshConfig();
@@ -281,18 +287,18 @@ class GatewayProvider extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> openBatterySettings() => deviceInfo.openBatteryOptimizationSettings();
 
   Future<void> openDashboard() async {
-    final url = _config?.dashboardUrl ?? _credentials?.serverUrl;
-    if (url == null || url.isEmpty) return;
-    final uri = Uri.tryParse(url);
-    if (uri != null) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
+    await _openTrusted(_config?.dashboardUrl ?? _credentials?.serverUrl);
   }
 
   Future<void> openDocs() async {
     final base = _config?.dashboardUrl ?? _credentials?.serverUrl;
     if (base == null || base.isEmpty) return;
-    final uri = Uri.tryParse('${base.replaceAll(RegExp(r'/+$'), '')}/docs');
+    await _openTrusted('${base.replaceAll(RegExp(r'/+$'), '')}/docs');
+  }
+
+  Future<void> _openTrusted(String? url) async {
+    if (url == null || url.isEmpty || !PairingPayload.isAllowedServerUrl(url)) return;
+    final uri = Uri.tryParse(url);
     if (uri != null) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }

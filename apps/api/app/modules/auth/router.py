@@ -13,6 +13,7 @@ from app.core.cookies import (
 )
 from app.core.database import get_db
 from app.core.email import send_password_reset_email, send_verification_email
+from app.core.security import token_hash
 from app.deps import (
     client_ip,
     enforce_rate_limit,
@@ -44,6 +45,7 @@ from app.modules.auth.service import (
     delete_user_sessions,
     get_user_by_email,
     mark_email_verified,
+    normalize_email,
     update_password,
 )
 
@@ -102,6 +104,14 @@ def login(
         limit=settings.auth_login_limit,
         window_seconds=settings.auth_login_window_seconds,
     )
+    enforce_rate_limit(
+        request,
+        scope="auth:login:account",
+        limit=settings.auth_login_account_limit,
+        window_seconds=settings.auth_login_account_window_seconds,
+        identifier=token_hash(normalize_email(payload.email)),
+        per_ip=False,
+    )
     user = authenticate_user(db, email=payload.email, password=payload.password)
     raw_session = create_session(
         db,
@@ -141,8 +151,15 @@ def me(
 @router.post("/verify-email", response_model=VerifyEmailResponse)
 def verify_email(
     payload: VerifyEmailRequest,
+    request: Request,
     db: Session = Depends(get_db),
 ) -> VerifyEmailResponse:
+    enforce_rate_limit(
+        request,
+        scope="auth:verify-email",
+        limit=20,
+        window_seconds=600,
+    )
     user = consume_email_token(db, raw_token=payload.token, purpose=VERIFY_EMAIL)
     mark_email_verified(db, user=user)
     return VerifyEmailResponse(verified=True)
@@ -192,6 +209,14 @@ def forgot_password(
         limit=5,
         window_seconds=3600,
     )
+    enforce_rate_limit(
+        request,
+        scope="auth:forgot-password:account",
+        limit=5,
+        window_seconds=3600,
+        identifier=token_hash(normalize_email(payload.email)),
+        per_ip=False,
+    )
     user = get_user_by_email(db, email=payload.email)
     if user is not None:
         raw_token = create_password_reset_token(
@@ -209,8 +234,15 @@ def forgot_password(
 @router.post("/reset-password", status_code=status.HTTP_204_NO_CONTENT)
 def reset_password(
     payload: ResetPasswordRequest,
+    request: Request,
     db: Session = Depends(get_db),
 ) -> Response:
+    enforce_rate_limit(
+        request,
+        scope="auth:reset-password",
+        limit=20,
+        window_seconds=600,
+    )
     user = consume_email_token(db, raw_token=payload.token, purpose=RESET_PASSWORD)
     update_password(db, user=user, password=payload.password)
     if user.email_verified_at is None:

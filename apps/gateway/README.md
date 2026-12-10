@@ -75,8 +75,9 @@ flutter build apk --debug
 
 ### Pairing against a local API
 
-The API is on the host at `http://127.0.0.1:8000`. From the Android emulator the
-host is `http://10.0.2.2:8000`:
+Debug builds accept local HTTP; release builds require HTTPS. The API is on the
+host at `http://127.0.0.1:8000`. From the Android emulator the host is
+`http://10.0.2.2:8000`:
 
 1. Start Postgres and the API.
 2. Run the app.

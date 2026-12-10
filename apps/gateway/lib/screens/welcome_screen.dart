@@ -35,6 +35,29 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   }
 
   Future<void> _pair(PairingPayload payload) async {
+    final host = Uri.tryParse(payload.serverUrl)?.host ?? payload.serverUrl;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Connect to this server?'),
+        content: Text(
+          'Only continue if you created this pairing code in the TxtFlow '
+          'dashboard.\n\nServer: $host\nCode: ${payload.code}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Connect'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
     final provider = context.read<GatewayProvider>();
     final error = await provider.pair(payload);
     if (!mounted) return;

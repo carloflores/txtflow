@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import hmac
 import re
 import secrets
 from datetime import timedelta
@@ -47,7 +49,14 @@ def _generate_pairing_code() -> str:
 
 
 def _pairing_code_hash(raw_code: str) -> str:
-    return token_hash(normalize_pairing_code(raw_code))
+    # Pairing codes are short and human-typed. Key the stored hash with the app
+    # secret so a database leak cannot be brute-forced offline.
+    normalized = normalize_pairing_code(raw_code)
+    return hmac.new(
+        settings.app_secret.encode("utf-8"),
+        normalized.encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
 
 
 def generate_device_token() -> str:
@@ -145,7 +154,7 @@ def pair_device(db: Session, *, payload: DevicePairRequest) -> tuple[Device, str
     now = utcnow()
     pairing = db.scalar(
         select(PairingCode)
-        .where(PairingCode.code_hash == token_hash(normalized))
+        .where(PairingCode.code_hash == _pairing_code_hash(normalized))
         .where(PairingCode.used_at.is_(None))
         .where(PairingCode.expires_at >= now)
         .with_for_update()

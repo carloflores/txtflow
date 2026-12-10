@@ -142,6 +142,9 @@ class SettingsStore {
   Future<void> enqueueInbound(Map<String, dynamic> item) async {
     final items = await readInboundOutbox();
     items.add(item);
+    if (items.length > AppConstants.maxInboundOutbox) {
+      items.removeRange(0, items.length - AppConstants.maxInboundOutbox);
+    }
     await writeInboundOutbox(items);
   }
 
@@ -175,6 +178,9 @@ class SettingsStore {
     await _prefs.remove(AppConstants.prefConfigVersion);
     await _prefs.remove(AppConstants.prefDashboardUrl);
     await _prefs.remove(AppConstants.prefPhoneNumber);
+    await _prefs.remove(AppConstants.prefDeviceInfo);
+    await _prefs.remove(AppConstants.prefProcessedIds);
+    await _prefs.remove(AppConstants.prefLogs);
   }
 
   List<Map<String, dynamic>> _decodeList(String? raw) {

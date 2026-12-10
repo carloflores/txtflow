@@ -7,6 +7,7 @@ from uuid import UUID
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.errors import ConflictError, UnauthorizedError
 from app.core.security import (
     generate_token,
@@ -29,6 +30,12 @@ if TYPE_CHECKING:
 
 VERIFY_EMAIL = "verify_email"
 RESET_PASSWORD = "reset_password"
+
+# A real Argon2 hash used to equalize login timing when the email is unknown.
+DUMMY_PASSWORD_HASH = (
+    "$argon2id$v=19$m=65536,t=3,p=4$38A3RInCSm8rGRWE1uAcEA"
+    "$F5xIuhXZr80s1ItuzM9xaRt8YVspK0pDVHSwHHe6F/8"
+)
 
 
 def normalize_email(email: str) -> str:
@@ -66,7 +73,9 @@ def create_account(db: Session, *, payload: SignupRequest) -> tuple[User, Worksp
 
 def authenticate_user(db: Session, *, email: str, password: str) -> User:
     user = get_user_by_email(db, email=email)
-    if user is None or not verify_password(password, user.password_hash):
+    password_hash = user.password_hash if user is not None else DUMMY_PASSWORD_HASH
+    password_ok = verify_password(password, password_hash)
+    if user is None or not password_ok:
         raise UnauthorizedError("Incorrect email or password.")
     return user
 
@@ -106,7 +115,12 @@ def get_user_by_session_token(db: Session, raw_token: str | None) -> User | None
         return None
 
     last_used = ensure_utc(session.last_used_at)
-    if last_used is None or (now - last_used) > timedelta(seconds=60):
+    if last_used is None or (now - last_used) > timedelta(days=settings.session_idle_days):
+        db.delete(session)
+        db.commit()
+        return None
+
+    if (now - last_used) > timedelta(seconds=60):
         session.last_used_at = now
         db.commit()
 

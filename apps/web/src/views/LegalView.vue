@@ -50,7 +50,7 @@ function handleArticleClick(event: MouseEvent) {
     scrollToHeading(href.slice(1))
     return
   }
-  if (href.startsWith('/')) {
+  if (href.startsWith('/') && !href.startsWith('//')) {
     event.preventDefault()
     router.push(href)
   }

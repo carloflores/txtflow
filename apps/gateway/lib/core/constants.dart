@@ -32,6 +32,7 @@ class AppConstants {
 
   static const maxLogs = 200;
   static const maxProcessedIds = 100;
+  static const maxInboundOutbox = 100;
   static const foregroundPollSeconds = 60;
   static const minimumBackgroundMinutes = 15;
 }

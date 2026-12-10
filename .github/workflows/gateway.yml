@@ -11,6 +11,9 @@ on:
       - "apps/gateway/**"
       - ".github/workflows/gateway.yml"
 
+permissions:
+  contents: read
+
 jobs:
   analyze-test-build:
     runs-on: ubuntu-latest

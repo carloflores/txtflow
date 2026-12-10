@@ -331,3 +331,21 @@ def test_message_tenant_isolation(client: TestClient, device_client: TestClient)
                 headers={"Authorization": f"Bearer {key_b}"},
             )
             assert response.status_code == 404
+
+
+def test_message_metadata_is_bounded(client: TestClient, device_client: TestClient) -> None:
+    pair = setup_device(client, device_client)
+    oversized = {"payload": "x" * 5000}
+    response = client.post(
+        "/api/messages",
+        json={
+            "phoneNumber": PHONE,
+            "body": "Metadata test",
+            "deviceId": pair["deviceId"],
+            "metadata": oversized,
+        },
+        headers=csrf_headers(client),
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "validation_error"
+    assert "x" * 100 not in response.text

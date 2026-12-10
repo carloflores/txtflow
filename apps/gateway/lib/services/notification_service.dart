@@ -25,9 +25,10 @@ class NotificationService {
     _initialized = true;
   }
 
-  Future<void> showIncomingSms({required String address, required String body}) async {
+  Future<void> showIncomingSms({required String address}) async {
     await init();
-    final preview = body.length > 140 ? '${body.substring(0, 140)}…' : body;
+    // Do not put SMS contents on the lock screen or notification shade.
+    // The dashboard is the source of truth for message bodies.
     const details = NotificationDetails(
       android: AndroidNotificationDetails(
         'txtflow_incoming',
@@ -36,8 +37,15 @@ class NotificationService {
         importance: Importance.high,
         priority: Priority.high,
         category: AndroidNotificationCategory.message,
+        visibility: NotificationVisibility.private,
       ),
     );
-    await _plugin.show(address.hashCode, address, preview, details, payload: address);
+    await _plugin.show(
+      address.hashCode,
+      'New SMS received',
+      'Open TxtFlow to review the message.',
+      details,
+      payload: address,
+    );
   }
 }

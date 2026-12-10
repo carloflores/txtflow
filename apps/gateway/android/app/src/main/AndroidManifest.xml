@@ -17,7 +17,9 @@
         android:label="TxtFlow Gateway"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
-        android:usesCleartextTraffic="true"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:usesCleartextTraffic="false"
         tools:targetApi="36">
         <activity
             android:name=".MainActivity"

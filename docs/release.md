@@ -12,8 +12,9 @@ The first local release key is stored outside version control:
 the APK to anyone.** If the key is lost, existing installs cannot be updated
 without uninstalling and re-pairing.
 
-The generated certificate fingerprint is published by the release script and on
-the download page. Verify it with:
+Release builds fail when `key.properties` is missing; they never fall back to the
+debug signing key. The release manifest also disables cleartext HTTP and Android
+cloud backup. Verify the APK signature with:
 
 ```bash
 apksigner verify --print-certs build/app/outputs/flutter-apk/app-release.apk

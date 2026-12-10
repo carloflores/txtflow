@@ -24,7 +24,7 @@ class InboundService {
 
     if (settings.notificationsEnabled) {
       try {
-        await notifications.showIncomingSms(address: address, body: body);
+        await notifications.showIncomingSms(address: address);
       } catch (error) {
         await settings.addLog('Notification failed: $error');
       }
@@ -37,7 +37,7 @@ class InboundService {
         timestamp: timestamp,
         externalId: externalId,
       );
-      await settings.addLog('Inbound SMS from $address forwarded.');
+      await settings.addLog('Inbound SMS forwarded.');
     } on ApiException catch (error) {
       if (error.isUnauthorized) {
         await settings.addLog('Inbound SMS kept: device token rejected.');

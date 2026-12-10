@@ -13,7 +13,8 @@ default-SMS app replacement. TxtFlow runs beside your normal messaging app.
 
 > **Using an emulator?** The Android emulator reaches your computer at
 > `http://10.0.2.2:8000` instead of `http://localhost:8000`. Use that as the
-> server URL when pairing a local development instance.
+> server URL when pairing a local development instance. Local HTTP is accepted
+> only by debug builds; the signed release app requires HTTPS.
 
 ## 1. Create your account
 

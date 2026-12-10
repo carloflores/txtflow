@@ -28,5 +28,21 @@ void main() {
       expect(PairingPayload.normalizeServer('example.com/'), 'https://example.com');
       expect(PairingPayload.validateServer('http://10.0.2.2:8000'), isNull);
     });
+
+    test('rejects insecure or credential-bearing servers', () {
+      expect(PairingPayload.validateServer('http://api.example.com'), isNotNull);
+      expect(PairingPayload.validateServer('ftp://api.example.com'), isNotNull);
+      expect(PairingPayload.validateServer('https://user:pass@api.example.com'), isNotNull);
+      expect(
+        PairingPayload.parse(
+          'txtflow://pair?server=http%3A%2F%2Fapi.example.com&code=ABCD-EFGH',
+        ),
+        isNull,
+      );
+      expect(
+        PairingPayload.parse('http://txtflow.example/pair/ABCD-EFGH'),
+        isNull,
+      );
+    });
   });
 }
