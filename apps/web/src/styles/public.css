@@ -2652,3 +2652,101 @@ body {
 .legal-prose li:has(> input[type="checkbox"]) {
   margin: 7px 0;
 }
+
+/* ── Shared site header ─────────────────────────────────────────────── */
+
+.site-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  border-radius: 9px;
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.site-brand-mark img {
+  width: 20px;
+  height: 20px;
+}
+
+@media (max-width: 760px) {
+  .site-brand-mark {
+    width: 28px;
+    height: 28px;
+    padding: 4px;
+  }
+
+  .site-brand-mark img {
+    width: 19px;
+    height: 19px;
+  }
+}
+
+/* ── Docs header alignment and mobile browse control ────────────────── */
+
+.doc-layout {
+  width: min(1320px, calc(100% - 64px));
+}
+
+.doc-footer-inner {
+  width: min(1320px, calc(100% - 64px));
+}
+
+.doc-browse-toggle {
+  display: none;
+}
+
+@media (max-width: 980px) {
+  .doc-browse-toggle {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: 100%;
+    margin: 0 0 14px;
+    padding: 10px 12px;
+    border: 1px solid #e6e9ef;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #344054;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .doc-browse-toggle svg {
+    color: #667085;
+  }
+
+  .doc-browse-toggle svg:last-child {
+    margin-left: auto;
+    color: #98a2b3;
+  }
+}
+
+@media (max-width: 980px) {
+  .doc-layout {
+    width: min(880px, calc(100% - 32px));
+  }
+}
+
+@media (max-width: 760px) {
+  .doc-footer-inner {
+    width: calc(100% - 32px);
+  }
+}
+
+.marketing-nav .mobile-nav-action {
+  background: var(--text);
+  color: #ffffff;
+  font-weight: 600;
+  text-align: center;
+}
+
+.marketing-nav .mobile-nav-action:hover {
+  background: #1d2433;
+  color: #ffffff;
+}

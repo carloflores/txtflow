@@ -78,9 +78,7 @@ function handleArticleClick(event: MouseEvent) {
               <strong>Questions about this page?</strong>
               <p>
                 Email
-                <a :href="`mailto:${page === 'privacy' ? 'privacy' : 'legal'}@txtflow.app`">
-                  {{ page === 'privacy' ? 'privacy' : 'legal' }}@txtflow.app
-                </a>
+                <a href="mailto:hello@carlodflores.me">hello@carlodflores.me</a>
                 and we will respond as soon as we can.
               </p>
             </div>

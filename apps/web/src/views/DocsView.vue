@@ -4,13 +4,13 @@ import {
   ArrowRight,
   BookOpen,
   ChevronRight,
-  Menu,
   Search,
   X,
 } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import SiteHeader from '../components/SiteHeader.vue'
 import {
   docBySlug,
   docGroups,
@@ -19,7 +19,6 @@ import {
   docsForGroup,
 } from '../content/docs'
 import { makeSnippet, renderMarkdown, stripMarkdown } from '../services/markdown'
-import { sessionState } from '../services/session'
 
 const route = useRoute()
 const router = useRouter()
@@ -36,8 +35,6 @@ const nextPage = computed(() =>
     ? docPages[currentIndex.value + 1]
     : null,
 )
-const actionRoute = computed(() => (sessionState.user ? '/dashboard' : '/signup'))
-const actionLabel = computed(() => (sessionState.user ? 'Open dashboard' : 'Start free'))
 
 const searchIndex = docPages.map((item) => ({
   page: item,
@@ -101,39 +98,7 @@ function closeSearch() {
 
 <template>
   <div class="doc-shell">
-    <header class="doc-header">
-      <div class="doc-header-inner">
-        <router-link class="doc-brand" to="/" aria-label="TxtFlow home">
-          <span class="doc-brand-mark"><img src="/logo.svg" alt="" /></span>
-          <span class="doc-brand-copy">
-            <strong>TxtFlow</strong>
-            <span>Documentation</span>
-          </span>
-        </router-link>
-
-        <nav class="doc-header-nav" aria-label="Documentation navigation">
-          <router-link to="/" class="doc-header-link">Home</router-link>
-          <router-link to="/download" class="doc-header-link">Android app</router-link>
-          <router-link to="/docs/api" class="doc-header-link">API</router-link>
-          <router-link to="/docs/faq" class="doc-header-link">FAQ</router-link>
-        </nav>
-
-        <div class="doc-header-actions">
-          <router-link v-if="!sessionState.user" class="doc-login-link" to="/login">Login</router-link>
-          <router-link class="button primary doc-header-cta" :to="actionRoute">{{ actionLabel }}</router-link>
-          <button
-            class="doc-mobile-toggle"
-            type="button"
-            aria-label="Open documentation navigation"
-            :aria-expanded="mobileNavOpen"
-            @click="mobileNavOpen = !mobileNavOpen"
-          >
-            <X v-if="mobileNavOpen" :size="19" />
-            <Menu v-else :size="19" />
-          </button>
-        </div>
-      </div>
-    </header>
+    <SiteHeader />
 
     <div v-if="mobileNavOpen" class="doc-scrim" @click="mobileNavOpen = false" />
 
@@ -189,8 +154,8 @@ function closeSearch() {
             Troubleshooting
             <ArrowRight :size="13" />
           </router-link>
-          <a class="doc-sidebar-help-link" href="mailto:support@txtflow.app">
-            support@txtflow.app
+          <a class="doc-sidebar-help-link" href="mailto:hello@carlodflores.me">
+            hello@carlodflores.me
           </a>
         </div>
 
@@ -202,6 +167,12 @@ function closeSearch() {
       </aside>
 
       <main class="doc-main">
+        <button class="doc-browse-toggle" type="button" @click="mobileNavOpen = true">
+          <BookOpen :size="15" />
+          Browse docs
+          <ChevronRight :size="14" />
+        </button>
+
         <div class="doc-breadcrumb">
           <router-link to="/docs">Docs</router-link>
           <ChevronRight :size="13" />
@@ -261,7 +232,7 @@ function closeSearch() {
           <router-link to="/docs/api">API</router-link>
           <router-link to="/privacy">Privacy</router-link>
           <router-link to="/terms">Terms</router-link>
-          <a href="mailto:support@txtflow.app">Support</a>
+          <a href="mailto:hello@carlodflores.me">Support</a>
         </nav>
       </div>
     </footer>

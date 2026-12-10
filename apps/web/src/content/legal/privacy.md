@@ -144,7 +144,7 @@ provide the Service, comply with law, resolve disputes, and prevent abuse.
 - Backups may persist for a short period after deletion.
 
 You can request deletion of your account and associated data by contacting
-`privacy@txtflow.app`. We aim to process verified requests within 30 days,
+`hello@carlodflores.me`. We aim to process verified requests within 30 days,
 subject to legal retention requirements. Removing a device revokes its token but
 does not delete historical messages.
 
@@ -181,7 +181,7 @@ Depending on your location, you may have the right to:
 - Withdraw consent where processing is based on consent.
 - Lodge a complaint with your data protection authority.
 
-To exercise a right, contact `privacy@txtflow.app`. We may need to verify your
+To exercise a right, contact `hello@carlodflores.me`. We may need to verify your
 identity. We will not discriminate against you for exercising a privacy right.
 
 ## 10. Children
@@ -207,10 +207,7 @@ revised policy.
 
 ## 13. Contact
 
-Privacy questions and requests: `privacy@txtflow.app`
-
-Security reports: `security@txtflow.app`
-
-General support: `support@txtflow.app`
+Privacy questions, security reports, and general support:
+`hello@carlodflores.me`
 
 See also our [Terms of Use](/terms).

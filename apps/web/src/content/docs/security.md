@@ -136,7 +136,7 @@ a device revokes its token but does not delete message history.
 ## Reporting a vulnerability
 
 Please do not open a public issue for a security problem. Report it privately to
-`security@txtflow.app` with:
+`hello@carlodflores.me` with:
 
 - The affected component (dashboard, API, device protocol, Android app).
 - Reproduction steps.

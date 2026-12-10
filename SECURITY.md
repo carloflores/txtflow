@@ -3,7 +3,7 @@
 TxtFlow handles SMS content, device credentials, and account access. Please
 report vulnerabilities privately.
 
-- Email: **security@txtflow.local** (replace with the real address before launch)
+- Email: **hello@carlodflores.me**
 - Do not open a public issue for a vulnerability.
 - Include steps to reproduce, affected component, and impact.
 

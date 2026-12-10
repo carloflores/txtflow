@@ -188,10 +188,6 @@ of the Philippines, unless applicable consumer law requires otherwise.
 
 ## 16. Contact
 
-Questions about these Terms: `legal@txtflow.app`
-
-Support: `support@txtflow.app`
-
-Privacy: `privacy@txtflow.app`
+Questions about these Terms, support, and privacy: `hello@carlodflores.me`
 
 See also our [Privacy Policy](/privacy).

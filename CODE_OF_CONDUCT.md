@@ -31,7 +31,7 @@ Examples of unacceptable behavior:
 
 ## Enforcement
 
-Report incidents to **conduct@txtflow.local** (replace before launch). Maintainers
+Report incidents to **hello@carlodflores.me**. Maintainers
 will review and respond in good faith, and will respect the privacy and safety of
 the reporter.
 

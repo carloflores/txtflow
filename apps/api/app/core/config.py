@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     trust_proxy_headers: bool = False
 
     email_backend: Literal["console", "memory"] = "console"
-    email_from: str = "TxtFlow <no-reply@txtflow.local>"
+    email_from: str = "TxtFlow <hello@carlodflores.me>"
     resend_api_key: str = ""
     verification_token_ttl_hours: int = 24
     password_reset_token_ttl_minutes: int = 60

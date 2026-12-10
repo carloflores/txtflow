@@ -186,7 +186,7 @@ Not yet. Workspaces are currently personal. Team invites and roles are planned.
 
 ### Can I delete my account or messages?
 
-Self-service deletion is not available yet. Contact `support@txtflow.app` and we
+Self-service deletion is not available yet. Contact `hello@carlodflores.me` and we
 will process the request. See the [Privacy Policy](/privacy).
 
 ### Who can see my messages?
@@ -206,8 +206,8 @@ hosting deployment. Self-hosted operators control their own infrastructure.
 ### Where do I get help?
 
 Start with [Troubleshooting](/docs/troubleshooting). Then contact
-`support@txtflow.app` with the workspace, device, message ID, and status.
+`hello@carlodflores.me` with the workspace, device, message ID, and status.
 
 ### How do I report a security issue?
 
-Email `security@txtflow.app` privately. Do not open a public issue.
+Email `hello@carlodflores.me` privately. Do not open a public issue.

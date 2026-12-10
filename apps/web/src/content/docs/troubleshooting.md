@@ -242,8 +242,8 @@ Include:
 - The app's Activity log (menu → Activity) and the Android version.
 - For API issues: endpoint, status code, response body with secrets redacted.
 
-Contact `support@txtflow.app`. For security issues, use
-`security@txtflow.app` instead of a public channel.
+Contact `hello@carlodflores.me`. For security issues, email the same address
+privately instead of opening a public channel.
 
 ## Related pages
 

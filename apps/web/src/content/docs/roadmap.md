@@ -52,4 +52,4 @@ future features are marked as planned rather than current.
 
 If a feature is missing, tell us what workflow you are trying to run. The most
 useful requests describe the job, the current workaround, and why it is painful.
-Send feedback to `support@txtflow.app`.
+Send feedback to `hello@carlodflores.me`.
