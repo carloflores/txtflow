@@ -7,6 +7,7 @@ import DocsView from './views/DocsView.vue'
 import DownloadView from './views/DownloadView.vue'
 import ForgotPasswordView from './views/ForgotPasswordView.vue'
 import LandingView from './views/LandingView.vue'
+import LegalView from './views/LegalView.vue'
 import LoginView from './views/LoginView.vue'
 import MessagesView from './views/MessagesView.vue'
 import OnboardingView from './views/OnboardingView.vue'
@@ -17,10 +18,18 @@ import VerifyEmailView from './views/VerifyEmailView.vue'
 
 const router = createRouter({
   history: createWebHistory(),
-  scrollBehavior: () => ({ top: 0 }),
+  scrollBehavior: (to) => {
+    if (to.hash) {
+      return { el: to.hash, top: 88, behavior: 'smooth' }
+    }
+    return { top: 0 }
+  },
   routes: [
     { path: '/', name: 'home', component: LandingView },
     { path: '/docs', name: 'docs', component: DocsView },
+    { path: '/docs/:slug', name: 'doc-page', component: DocsView },
+    { path: '/privacy', name: 'privacy', component: LegalView, props: { page: 'privacy' } },
+    { path: '/terms', name: 'terms', component: LegalView, props: { page: 'terms' } },
     { path: '/download', name: 'download', component: DownloadView },
     { path: '/login', name: 'login', component: LoginView, meta: { guestOnly: true } },
     { path: '/signup', name: 'signup', component: SignupView, meta: { guestOnly: true } },

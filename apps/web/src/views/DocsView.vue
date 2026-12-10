@@ -1,86 +1,269 @@
 <script setup lang="ts">
-import PublicShell from '../components/PublicShell.vue'
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  ChevronRight,
+  Menu,
+  Search,
+  X,
+} from '@lucide/vue'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+import {
+  docBySlug,
+  docGroups,
+  docHref,
+  docPages,
+  docsForGroup,
+} from '../content/docs'
+import { makeSnippet, renderMarkdown, stripMarkdown } from '../services/markdown'
+import { sessionState } from '../services/session'
+
+const route = useRoute()
+const router = useRouter()
+const mobileNavOpen = ref(false)
+const searchQuery = ref('')
+
+const currentSlug = computed(() => (route.params.slug as string) || 'introduction')
+const page = computed(() => docBySlug(currentSlug.value))
+const rendered = computed(() => renderMarkdown(page.value.content))
+const currentIndex = computed(() => docPages.findIndex((item) => item.slug === page.value.slug))
+const previousPage = computed(() => (currentIndex.value > 0 ? docPages[currentIndex.value - 1] : null))
+const nextPage = computed(() =>
+  currentIndex.value >= 0 && currentIndex.value < docPages.length - 1
+    ? docPages[currentIndex.value + 1]
+    : null,
+)
+const actionRoute = computed(() => (sessionState.user ? '/dashboard' : '/signup'))
+const actionLabel = computed(() => (sessionState.user ? 'Open dashboard' : 'Start free'))
+
+const searchIndex = docPages.map((item) => ({
+  page: item,
+  text: `${item.title} ${item.description} ${stripMarkdown(item.content)}`.toLowerCase(),
+}))
+
+const searchResults = computed(() => {
+  const query = searchQuery.value.trim().toLowerCase()
+  if (query.length < 2) return []
+  return searchIndex
+    .filter((item) => item.text.includes(query))
+    .slice(0, 6)
+    .map((item) => ({
+      page: item.page,
+      href: docHref(item.page.slug),
+      snippet: makeSnippet(item.page.content, query),
+    }))
+})
+
+watch(
+  () => page.value.slug,
+  () => {
+    mobileNavOpen.value = false
+    searchQuery.value = ''
+    window.scrollTo({ top: 0, behavior: 'auto' })
+    document.title = `${page.value.title} — TxtFlow Docs`
+    const meta = document.querySelector('meta[name="description"]')
+    if (meta) meta.setAttribute('content', page.value.description)
+  },
+  { immediate: true },
+)
+
+function scrollToHeading(id: string) {
+  const element = document.getElementById(id)
+  if (!element) return
+  element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+function handleArticleClick(event: MouseEvent) {
+  const target = event.target as HTMLElement | null
+  const anchor = target?.closest('a')
+  if (!anchor) return
+  const href = anchor.getAttribute('href')
+  if (!href) return
+  if (href.startsWith('#')) {
+    event.preventDefault()
+    scrollToHeading(href.slice(1))
+    return
+  }
+  if (href.startsWith('/')) {
+    event.preventDefault()
+    router.push(href)
+  }
+}
+
+function closeSearch() {
+  searchQuery.value = ''
+  mobileNavOpen.value = false
+}
 </script>
 
 <template>
-  <PublicShell>
-    <section class="docs-section">
-      <p class="eyebrow">Documentation</p>
-      <h1>Get started with TxtFlow</h1>
-      <p>
-        TxtFlow turns an Android phone into an SMS gateway and gives you a web
-        control plane. This page is the short version while the full docs site is
-        being built.
-      </p>
+  <div class="doc-shell">
+    <header class="doc-header">
+      <div class="doc-header-inner">
+        <router-link class="doc-brand" to="/" aria-label="TxtFlow home">
+          <span class="doc-brand-mark"><img src="/logo.svg" alt="" /></span>
+          <span class="doc-brand-copy">
+            <strong>TxtFlow</strong>
+            <span>Documentation</span>
+          </span>
+        </router-link>
 
-      <h2>1. Create an account</h2>
-      <p>
-        <router-link class="inline-link" to="/signup">Sign up</router-link> and you
-        get a personal workspace. No gateway URL, token, or header configuration is
-        needed in the app.
-      </p>
+        <nav class="doc-header-nav" aria-label="Documentation navigation">
+          <router-link to="/" class="doc-header-link">Home</router-link>
+          <router-link to="/download" class="doc-header-link">Android app</router-link>
+          <router-link to="/docs/api" class="doc-header-link">API</router-link>
+          <router-link to="/docs/faq" class="doc-header-link">FAQ</router-link>
+        </nav>
 
-      <h2>2. Connect a phone</h2>
-      <p>
-        Open <strong>Connect phone</strong> in the dashboard. Install the Android
-        gateway, then scan the QR code or enter the short pairing code. The app
-        exchanges it for a device token and fetches its configuration.
-      </p>
+        <div class="doc-header-actions">
+          <router-link v-if="!sessionState.user" class="doc-login-link" to="/login">Login</router-link>
+          <router-link class="button primary doc-header-cta" :to="actionRoute">{{ actionLabel }}</router-link>
+          <button
+            class="doc-mobile-toggle"
+            type="button"
+            aria-label="Open documentation navigation"
+            :aria-expanded="mobileNavOpen"
+            @click="mobileNavOpen = !mobileNavOpen"
+          >
+            <X v-if="mobileNavOpen" :size="19" />
+            <Menu v-else :size="19" />
+          </button>
+        </div>
+      </div>
+    </header>
 
-      <h2>3. Send a message</h2>
-      <p>
-        From <strong>Messages</strong>, choose a phone number, write the body, and
-        send. The gateway claims the message, sends it from your SIM, and reports the
-        result back to the dashboard.
-      </p>
+    <div v-if="mobileNavOpen" class="doc-scrim" @click="mobileNavOpen = false" />
 
-      <h2>Send with the API</h2>
-      <p>
-        Create an API key in the dashboard, then:
-      </p>
-      <pre class="code-block"><code>curl -X POST https://your-txtflow.example/v1/messages \
-  -H "Authorization: Bearer tf_live_..." \
-  -H "Content-Type: application/json" \
-  -H "Idempotency-Key: order-1042" \
-  -d '{
-    "to": "+639171234567",
-    "body": "Your order is ready for pickup."
-  }'</code></pre>
-      <p>The response includes the message ID and queued status.</p>
+    <div class="doc-layout">
+      <aside class="doc-sidebar" :class="{ 'is-open': mobileNavOpen }" aria-label="Docs sections">
+        <div class="doc-sidebar-top">
+          <span class="doc-sidebar-title"><BookOpen :size="15" /> Browse docs</span>
+          <button class="doc-sidebar-close" type="button" aria-label="Close documentation navigation" @click="mobileNavOpen = false">
+            <X :size="16" />
+          </button>
+        </div>
 
-      <h2>Delivery semantics</h2>
-      <p>
-        TxtFlow uses at-most-once dispatch. A message is claimed by one gateway with a
-        lease. If the gateway does not report a result before the lease expires, the
-        message becomes a visible <code>failed/lease_expired</code>; it is never
-        silently sent twice. Retry creates a new message.
-      </p>
+        <div class="doc-search-wrap">
+          <label class="doc-search">
+            <Search :size="15" />
+            <input v-model="searchQuery" type="search" placeholder="Search the docs" aria-label="Search the docs" />
+          </label>
+          <div v-if="searchQuery.trim().length >= 2" class="doc-search-results">
+            <router-link
+              v-for="result in searchResults"
+              :key="result.page.slug"
+              :to="result.href"
+              class="doc-search-result"
+              @click="closeSearch"
+            >
+              <span class="doc-search-result-title">{{ result.page.title }}</span>
+              <span class="doc-search-result-snippet">{{ result.snippet }}</span>
+            </router-link>
+            <p v-if="!searchResults.length" class="doc-search-empty">No matching pages. Try a different word.</p>
+          </div>
+        </div>
 
-      <h2>Current API surface</h2>
-      <pre class="code-block"><code>POST   /api/auth/signup, /login, /logout
-GET    /api/auth/me
-GET    /api/workspace
-POST   /api/devices/pairing-codes
-GET    /api/devices
-PATCH  /api/devices/{id}
-DELETE /api/devices/{id}
-POST   /device/v1/pair
-GET    /device/v1/config
-POST   /device/v1/heartbeat
-GET    /device/v1/messages
-POST   /device/v1/messages/{id}/status
-POST   /device/v1/inbound
-POST   /api/messages
-GET    /api/messages
-POST   /api/api-keys
-POST   /v1/messages
-GET    /v1/messages/{id}</code></pre>
+        <nav class="doc-nav">
+          <div v-for="group in docGroups" :key="group" class="doc-nav-group">
+            <p class="doc-nav-label">{{ group }}</p>
+            <router-link
+              v-for="item in docsForGroup(group)"
+              :key="item.slug"
+              :to="docHref(item.slug)"
+              :class="['doc-nav-link', page.slug === item.slug && 'is-active']"
+              @click="mobileNavOpen = false"
+            >
+              <span>{{ item.title }}</span>
+              <ChevronRight :size="14" />
+            </router-link>
+          </div>
+        </nav>
 
-      <h2>Help</h2>
-      <p>
-        The full user and API documentation will ship with the first beta. For now,
-        the dashboard is the source of truth for devices and delivery status.
-      </p>
-    </section>
-  </PublicShell>
+        <div class="doc-sidebar-help">
+          <p class="doc-sidebar-help-title">Need a hand?</p>
+          <p>Read the troubleshooting decision tree or contact support.</p>
+          <router-link class="doc-sidebar-help-link" to="/docs/troubleshooting">
+            Troubleshooting
+            <ArrowRight :size="13" />
+          </router-link>
+          <a class="doc-sidebar-help-link" href="mailto:support@txtflow.app">
+            support@txtflow.app
+          </a>
+        </div>
+
+        <div class="doc-sidebar-legal">
+          <router-link to="/privacy">Privacy Policy</router-link>
+          <span>·</span>
+          <router-link to="/terms">Terms of Use</router-link>
+        </div>
+      </aside>
+
+      <main class="doc-main">
+        <div class="doc-breadcrumb">
+          <router-link to="/docs">Docs</router-link>
+          <ChevronRight :size="13" />
+          <span>{{ page.group }}</span>
+          <ChevronRight :size="13" />
+          <strong>{{ page.title }}</strong>
+        </div>
+
+        <article class="doc-article">
+          <header class="doc-article-head">
+            <p class="doc-eyebrow">{{ page.group }}</p>
+            <h1>{{ page.title }}</h1>
+            <p class="doc-lede">{{ page.description }}</p>
+          </header>
+          <div class="doc-prose" v-html="rendered.html" @click="handleArticleClick" />
+        </article>
+
+        <nav class="doc-pager" aria-label="Previous and next documentation">
+          <router-link v-if="previousPage" class="doc-pager-card" :to="docHref(previousPage.slug)">
+            <span><ArrowLeft :size="14" /> Previous</span>
+            <strong>{{ previousPage.title }}</strong>
+          </router-link>
+          <span v-else />
+          <router-link v-if="nextPage" class="doc-pager-card doc-pager-card--next" :to="docHref(nextPage.slug)">
+            <span>Next <ArrowRight :size="14" /></span>
+            <strong>{{ nextPage.title }}</strong>
+          </router-link>
+        </nav>
+      </main>
+
+      <aside v-if="rendered.headings.length" class="doc-toc" aria-label="On this page">
+        <p class="doc-toc-title">On this page</p>
+        <button
+          v-for="heading in rendered.headings"
+          :key="heading.id"
+          type="button"
+          :class="['doc-toc-link', heading.level === 3 && 'is-sub']"
+          @click="scrollToHeading(heading.id)"
+        >
+          {{ heading.text }}
+        </button>
+      </aside>
+    </div>
+
+    <footer class="doc-footer">
+      <div class="doc-footer-inner">
+        <div>
+          <router-link class="doc-footer-brand" to="/">
+            <img src="/logo.svg" alt="" />
+            TxtFlow Docs
+          </router-link>
+          <p>Turn your own Android phone into an SMS gateway.</p>
+        </div>
+        <nav class="doc-footer-links" aria-label="Footer">
+          <router-link to="/">Home</router-link>
+          <router-link to="/download">Android app</router-link>
+          <router-link to="/docs/api">API</router-link>
+          <router-link to="/privacy">Privacy</router-link>
+          <router-link to="/terms">Terms</router-link>
+          <a href="mailto:support@txtflow.app">Support</a>
+        </nav>
+      </div>
+    </footer>
+  </div>
 </template>

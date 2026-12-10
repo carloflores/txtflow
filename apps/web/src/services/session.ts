@@ -55,8 +55,22 @@ export function applySession(payload: AuthPayload | null) {
   }
 }
 
+function hasSessionHint() {
+  // The CSRF cookie is issued with the session cookie and is readable by JS.
+  // Public pages can avoid an unauthenticated /api/auth/me probe when it is absent.
+  return document.cookie
+    .split(';')
+    .map((item) => item.trim())
+    .some((item) => item.startsWith('txtflow_csrf='))
+}
+
 export async function ensureSession(force = false) {
   if (sessionState.ready && !force) {
+    return
+  }
+
+  if (!force && !hasSessionHint()) {
+    applySession(null)
     return
   }
 
