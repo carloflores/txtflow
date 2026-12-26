@@ -33,14 +33,21 @@ class DeviceConfig {
       workspaceId: json['workspaceId']?.toString() ?? '',
       workspaceName: json['workspaceName']?.toString() ?? '',
       deviceName: json['deviceName']?.toString() ?? '',
-      pollingIntervalMinutes: (json['pollingIntervalMinutes'] as num?)?.toInt() ?? 15,
-      foregroundPollSeconds: (json['foregroundPollSeconds'] as num?)?.toInt() ?? 60,
-      preferredSimSubscriptionId: (json['preferredSimSubscriptionId'] as num?)?.toInt(),
+      pollingIntervalMinutes:
+          (json['pollingIntervalMinutes'] as num?)?.toInt() ?? 15,
+      foregroundPollSeconds:
+          (json['foregroundPollSeconds'] as num?)?.toInt() ?? 60,
+      preferredSimSubscriptionId: (json['preferredSimSubscriptionId'] as num?)
+          ?.toInt(),
       configVersion: (json['configVersion'] as num?)?.toInt() ?? 1,
-      minPollingIntervalMinutes: (json['minPollingIntervalMinutes'] as num?)?.toInt() ?? 15,
-      maxPollingIntervalMinutes: (json['maxPollingIntervalMinutes'] as num?)?.toInt() ?? 1440,
+      minPollingIntervalMinutes:
+          (json['minPollingIntervalMinutes'] as num?)?.toInt() ?? 15,
+      maxPollingIntervalMinutes:
+          (json['maxPollingIntervalMinutes'] as num?)?.toInt() ?? 1440,
       dashboardUrl: json['dashboardUrl']?.toString() ?? '',
-      serverTime: DateTime.tryParse(json['serverTime']?.toString() ?? '') ?? DateTime.now(),
+      serverTime:
+          DateTime.tryParse(json['serverTime']?.toString() ?? '') ??
+          DateTime.now(),
     );
   }
 }

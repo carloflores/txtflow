@@ -7,6 +7,7 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  Puzzle,
   QrCode,
   Smartphone,
   X,
@@ -14,7 +15,10 @@ import {
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { siteLink } from '../config'
 import { apiFetch } from '../services/api'
+import { pluginIcon } from '../services/pluginIcons'
+import { enabledPlugins } from '../services/pluginState'
 import { logoutSession, sessionState } from '../services/session'
 import UiAvatar from './ui/UiAvatar.vue'
 
@@ -37,7 +41,21 @@ const mainNav = [
   { label: 'API keys', to: '/api-keys', key: 'api-keys', icon: KeyRound },
 ]
 
+const extensionNav = computed(() =>
+  enabledPlugins().flatMap((plugin) =>
+    plugin.navigation.map((item) => ({
+      key: `${plugin.id}:${item.page || 'home'}`,
+      label: item.label,
+      to: `/plugins/${plugin.id}${item.page ? `/${item.page}` : ''}`,
+      icon: item.icon,
+      plugin: plugin.name,
+    })),
+  ),
+)
+
 const activeKey = computed(() => {
+  if (route.path === '/plugins' || route.path.startsWith('/plugins/studio')) return 'plugins'
+  if (route.path.startsWith('/plugins/')) return `plugin:${route.path}`
   if (route.path.startsWith('/devices')) return 'devices'
   if (route.path.startsWith('/messages')) return 'messages'
   if (route.path.startsWith('/api-keys')) return 'api-keys'
@@ -82,7 +100,7 @@ async function resendVerification() {
         </span>
         <span>
           <span class="ui-brand-name">TxtFlow</span>
-          <span class="ui-brand-sub">SMS platform</span>
+          <span class="ui-brand-sub">Self-hosted</span>
         </span>
       </router-link>
       <button
@@ -116,6 +134,29 @@ async function resendVerification() {
         </router-link>
       </nav>
 
+      <p class="ui-nav-label" style="margin-top: 20px">Extensions</p>
+      <nav class="ui-nav" aria-label="Extensions">
+        <router-link
+          to="/plugins"
+          :class="['ui-nav-item', activeKey === 'plugins' && 'is-active']"
+          :aria-current="activeKey === 'plugins' ? 'page' : undefined"
+        >
+          <Puzzle :size="17" :stroke-width="1.9" />
+          <span>Plugins</span>
+        </router-link>
+        <router-link
+          v-for="item in extensionNav"
+          :key="item.key"
+          :to="item.to"
+          :class="['ui-nav-item', route.path === item.to && 'is-active']"
+          :aria-current="route.path === item.to ? 'page' : undefined"
+          :title="item.plugin"
+        >
+          <component :is="pluginIcon(item.icon)" :size="17" :stroke-width="1.9" />
+          <span>{{ item.label }}</span>
+        </router-link>
+      </nav>
+
       <p class="ui-nav-label" style="margin-top: 20px">Setup</p>
       <nav class="ui-nav" aria-label="Setup">
         <router-link
@@ -144,10 +185,10 @@ async function resendVerification() {
       </div>
 
       <div class="ui-sidebar-bottom">
-        <router-link class="ui-sidebar-link" to="/docs">
+        <a class="ui-sidebar-link" :href="siteLink('/docs/')" target="_blank" rel="noreferrer">
           <BookOpen :size="16" :stroke-width="1.9" />
           Documentation
-        </router-link>
+        </a>
         <div class="ui-user">
           <UiAvatar :name="sessionState.user?.name" light />
           <div class="ui-user-copy">
@@ -182,10 +223,16 @@ async function resendVerification() {
         </div>
 
         <div class="ui-topbar-actions">
-          <span class="ui-topbar-pill">Free beta</span>
-          <router-link class="ui-icon-btn" to="/docs" aria-label="Documentation" title="Documentation">
+          <a
+            class="ui-icon-btn"
+            :href="siteLink('/docs/')"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Documentation"
+            title="Documentation"
+          >
             <CircleHelp :size="17" />
-          </router-link>
+          </a>
           <UiAvatar :name="sessionState.user?.name" />
         </div>
       </header>

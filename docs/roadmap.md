@@ -22,11 +22,12 @@ status in the web. One developer can send via API.
 - API keys and `POST /v1/messages`. **Done**
 - Minimal web onboarding, devices, messages, API keys. **Done**
 - Thin Android gateway: pairing, permissions, SIM, status, logs. **Done**
-- Signed release APK, download page, update manifest, install guide. **Next**
-- Full docs quickstarts (short versions are in the web app).
+- Signed release APK, GitLab release, install guide. **Done**
+- Self-hosting bundle with Postgres, Nginx, and Caddy. **Done**
+- Public Astro + Starlight docs and download site. **Done**
 
-**Status:** the platform loop is complete and tested on an Android emulator. Next is
-the signed APK release, install/update flow, and public documentation.
+**Status:** the platform loop and self-hosting path are complete. Next is hardening
+and the daily-use control plane.
 
 ## M2 — Daily-use control plane
 
@@ -35,6 +36,13 @@ the signed APK release, install/update flow, and public documentation.
 - Remote device commands (pause/resume, sync, test).
 - Server-side webhooks with retries, signing, and delivery logs.
 - Responsive dashboard and onboarding polish.
+
+## M2.5 — Plugin platform
+
+- Sandboxed plugin runtime, SDK, and manifest-validated record store. **Done**
+- In-dashboard plugin store, bundle import/export, and plugin studio. **Done**
+- Contacts & Groups as the first official plugin. **Done**
+- Operator-hosted registry and plugin signing. **Planned**
 
 ## M3 — Developer platform
 
@@ -49,12 +57,12 @@ the signed APK release, install/update flow, and public documentation.
 - Team invites, roles, audit log.
 - Usage limits and fair-use controls.
 
-## M5 — Public beta and hardening
+## M5 — Hardening
 
 - Delivery reliability, outbox, FCM wake-ups.
-- Security review, backups, monitoring, abuse controls.
+- Security review, backup/restore drills, monitoring.
 - Play Protect/install documentation and community support.
-- Open beta with a small cohort.
+- Upgrade and migration guidance for operators.
 
 ## Out of scope for now
 

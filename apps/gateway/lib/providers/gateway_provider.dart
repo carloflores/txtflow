@@ -9,11 +9,13 @@ import '../background/background_sms_handler.dart';
 import '../core/constants.dart';
 import '../models/device_config.dart';
 import '../models/pairing_payload.dart';
+import '../models/provider_connection.dart';
 import '../models/sim_card.dart';
 import '../services/api_client.dart';
 import '../services/device_info_service.dart';
 import '../services/gateway_service.dart';
 import '../services/notification_service.dart';
+import '../services/provider_pairing_service.dart';
 import '../services/secure_store.dart';
 import '../services/settings_store.dart';
 
@@ -23,12 +25,14 @@ class GatewayProvider extends ChangeNotifier with WidgetsBindingObserver {
     required this.secureStore,
     required this.deviceInfo,
     required this.notifications,
-  });
+    ProviderPairingService? pairingService,
+  }) : _pairingService = pairingService ?? ProviderPairingService();
 
   final SettingsStore settings;
   final SecureStore secureStore;
   final DeviceInfoService deviceInfo;
   final NotificationService notifications;
+  final ProviderPairingService _pairingService;
 
   PairingCredentials? _credentials;
   GatewayService? _service;
@@ -50,6 +54,7 @@ class GatewayProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   bool get initialized => _initialized;
   bool get paired => _credentials != null;
+  bool get isProviderConnection => _credentials?.isProviderConnection ?? false;
   bool get pairing => _pairing;
   bool get busy => _busy;
   bool get serviceRunning => _serviceRunning;
@@ -63,7 +68,8 @@ class GatewayProvider extends ChangeNotifier with WidgetsBindingObserver {
   String? get lastCheckMessage => _lastCheckMessage;
   DateTime? get lastCheckedAt => _lastCheckedAt;
   String get appVersion => deviceInfo.appVersion;
-  String get deviceName => _config?.deviceName ?? _credentials?.deviceName ?? deviceInfo.deviceName;
+  String get deviceName =>
+      _config?.deviceName ?? _credentials?.deviceName ?? deviceInfo.deviceName;
   String? get serverHost {
     final url = _credentials?.serverUrl;
     if (url == null) return null;
@@ -124,16 +130,70 @@ class GatewayProvider extends ChangeNotifier with WidgetsBindingObserver {
       settings: settings,
       deviceInfo: deviceInfo,
       notifications: notifications,
+      mode: credentials.mode,
+      deviceId: credentials.deviceId,
+      headers: credentials.headers,
+      capabilities: credentials.capabilities,
+      whitelist: credentials.whitelist,
+      webhookUrl: credentials.webhookUrl,
+      webhookHeaders: credentials.webhookHeaders,
+    );
+  }
+
+  DeviceConfig _providerConfig(PairingCredentials credentials) {
+    return DeviceConfig(
+      deviceId: credentials.deviceId,
+      workspaceId: '',
+      workspaceName: credentials.workspaceName,
+      deviceName: credentials.deviceName,
+      pollingIntervalMinutes: credentials.pollingIntervalMinutes ?? 5,
+      foregroundPollSeconds: AppConstants.foregroundPollSeconds,
+      preferredSimSubscriptionId: null,
+      configVersion: 1,
+      minPollingIntervalMinutes: 5,
+      maxPollingIntervalMinutes: 1440,
+      dashboardUrl: '',
+      serverTime: DateTime.now(),
     );
   }
 
   Future<void> _refreshConfig() async {
+    final credentials = _credentials;
     final service = _service;
-    if (service == null) return;
+    if (credentials == null || service == null) return;
+    if (credentials.isProviderConnection) {
+      final config = _providerConfig(credentials);
+      _config = config;
+      await settings.setConfig(config);
+      _serviceRunning = settings.serviceRunning;
+      return;
+    }
     final config = await service.api.getConfig();
     _config = config;
     await settings.setConfig(config);
     _serviceRunning = settings.serviceRunning;
+  }
+
+  Future<String?> _activatePairing(
+    PairingCredentials credentials,
+    DeviceConfig config,
+    String logMessage,
+  ) async {
+    await secureStore.save(credentials);
+    await settings.setLastServerUrl(credentials.serverUrl);
+    await settings.setConfig(config);
+    await settings.setServiceRunning(true);
+    await settings.addLog(logMessage);
+    _credentials = credentials;
+    _config = config;
+    _serviceRunning = true;
+    _attachService();
+    await refreshDeviceDetails();
+    await _ensureTelephonyListener();
+    await _service?.registerBackgroundTask();
+    _startTimer();
+    unawaited(checkNow(silent: true));
+    return null;
   }
 
   Future<String?> pair(PairingPayload payload) async {
@@ -149,27 +209,62 @@ class GatewayProvider extends ChangeNotifier with WidgetsBindingObserver {
         appVersion: deviceInfo.appVersion,
         deviceInfo: deviceInfo.deviceInfo,
       );
-      await secureStore.save(result.credentials);
-      await settings.setLastServerUrl(result.credentials.serverUrl);
-      await settings.setConfig(result.config);
-      await settings.setServiceRunning(true);
-      await settings.addLog('Paired with ${result.credentials.workspaceName}.');
-      _credentials = result.credentials;
-      _config = result.config;
-      _serviceRunning = true;
-      _attachService();
-      await refreshDeviceDetails();
-      await _ensureTelephonyListener();
-      await _service?.registerBackgroundTask();
-      _startTimer();
-      unawaited(checkNow(silent: true));
-      return null;
+      return await _activatePairing(
+        result.credentials,
+        result.config,
+        'Paired with ${result.credentials.workspaceName}.',
+      );
     } on ApiException catch (error) {
       _error = error.message;
       return error.message;
     } catch (error) {
       _error = error.toString();
       return 'Could not pair this phone.';
+    } finally {
+      _pairing = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String?> pairWithProvider(ProviderQrPayload payload) async {
+    _pairing = true;
+    _error = null;
+    notifyListeners();
+    try {
+      await deviceInfo.load();
+      final manifest = await _pairingService.exchange(
+        payload,
+        deviceId: await settings.localDeviceId(),
+        deviceName: deviceInfo.deviceName,
+        appVersion: deviceInfo.appVersion,
+        deviceInfo: deviceInfo.deviceInfo,
+      );
+      final credentials = PairingCredentials(
+        serverUrl: manifest.gatewayUrl,
+        deviceToken: '',
+        deviceId: manifest.connectionId,
+        deviceName: deviceInfo.deviceName,
+        workspaceName: manifest.providerName,
+        mode: ConnectionMode.providerV1,
+        providerId: manifest.providerId,
+        headers: manifest.gatewayHeaders,
+        capabilities: manifest.capabilities,
+        pollingIntervalMinutes: manifest.pollingIntervalMinutes ?? 5,
+        whitelist: manifest.whitelist ?? const [],
+        webhookUrl: manifest.webhookUrl ?? '',
+        webhookHeaders: manifest.webhookHeaders,
+      );
+      return await _activatePairing(
+        credentials,
+        _providerConfig(credentials),
+        'Connected to ${manifest.providerName}.',
+      );
+    } on ProviderPairingException catch (error) {
+      _error = error.message;
+      return error.message;
+    } catch (error) {
+      _error = error.toString();
+      return 'Could not connect to this provider.';
     } finally {
       _pairing = false;
       notifyListeners();
@@ -221,6 +316,13 @@ class GatewayProvider extends ChangeNotifier with WidgetsBindingObserver {
       }
       if (result.status == GatewayPollStatus.unauthorized) {
         _error = result.message ?? 'This device was disconnected.';
+        if (isProviderConnection) {
+          _timer?.cancel();
+          _timer = null;
+          _serviceRunning = false;
+          await settings.setServiceRunning(false);
+          await _service?.cancelBackgroundTask();
+        }
       } else if (result.status == GatewayPollStatus.offline) {
         _error = result.message ?? 'The server is unreachable.';
       } else {
@@ -228,7 +330,8 @@ class GatewayProvider extends ChangeNotifier with WidgetsBindingObserver {
             ? 'Checked: ${result.claimed} message(s), ${result.sent} sent.'
             : 'Checked: no new messages.';
         _lastCheckedAt = DateTime.now();
-        if (_serviceRunning && settings.pollingIntervalMinutes != previousInterval) {
+        if (_serviceRunning &&
+            settings.pollingIntervalMinutes != previousInterval) {
           await service.registerBackgroundTask();
         }
       }
@@ -284,20 +387,25 @@ class GatewayProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> openAppSettings() => deviceInfo.openAppSettings();
 
-  Future<void> openBatterySettings() => deviceInfo.openBatteryOptimizationSettings();
+  Future<void> openBatterySettings() =>
+      deviceInfo.openBatteryOptimizationSettings();
 
   Future<void> openDashboard() async {
+    if (isProviderConnection) return;
     await _openTrusted(_config?.dashboardUrl ?? _credentials?.serverUrl);
   }
 
   Future<void> openDocs() async {
+    if (isProviderConnection) return;
     final base = _config?.dashboardUrl ?? _credentials?.serverUrl;
     if (base == null || base.isEmpty) return;
     await _openTrusted('${base.replaceAll(RegExp(r'/+$'), '')}/docs');
   }
 
   Future<void> _openTrusted(String? url) async {
-    if (url == null || url.isEmpty || !PairingPayload.isAllowedServerUrl(url)) return;
+    if (url == null || url.isEmpty || !PairingPayload.isAllowedServerUrl(url)) {
+      return;
+    }
     final uri = Uri.tryParse(url);
     if (uri != null) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -365,7 +473,8 @@ class GatewayProvider extends ChangeNotifier with WidgetsBindingObserver {
   void _startTimer() {
     _timer?.cancel();
     if (!_serviceRunning) return;
-    final seconds = _config?.foregroundPollSeconds ?? AppConstants.foregroundPollSeconds;
+    final seconds =
+        _config?.foregroundPollSeconds ?? AppConstants.foregroundPollSeconds;
     _timer = Timer.periodic(Duration(seconds: seconds), (_) {
       if (!_busy) {
         unawaited(checkNow(silent: true));
@@ -382,7 +491,8 @@ class GatewayProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       _startTimer();
       if (_serviceRunning) unawaited(checkNow(silent: true));
-    } else if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
       _timer?.cancel();
       _timer = null;
     }

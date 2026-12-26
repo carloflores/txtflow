@@ -12,6 +12,7 @@ import {
 import { computed, onMounted, ref } from 'vue'
 
 import WorkspaceShell from '../components/WorkspaceShell.vue'
+import { siteLink } from '../config'
 import UiEmpty from '../components/ui/UiEmpty.vue'
 import UiModal from '../components/ui/UiModal.vue'
 import UiSkeleton from '../components/ui/UiSkeleton.vue'
@@ -236,9 +237,9 @@ onMounted(loadKeys)
                   <Clipboard :size="13" />
                   {{ copied === 'curl' ? 'Copied' : 'Copy endpoint' }}
                 </button>
-                <router-link class="ui-link" to="/docs">
+                <a class="ui-link" :href="siteLink('/docs/api/')" target="_blank" rel="noreferrer">
                   API docs
-                </router-link>
+                </a>
               </div>
             </div>
           </section>

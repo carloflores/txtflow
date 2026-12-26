@@ -3,9 +3,10 @@ Copyright (C) 2026 TxtFlow contributors
 
 This product includes software developed by third parties. The Android gateway
 uses Flutter and Dart packages, including a modified copy of the telephony plugin
-(originally by Shounak Mulay), and their licenses are distributed with the
-gateway source once it is added to this repository.
+(originally by Shounak Mulay). See `apps/gateway/packages/s_telephony/LICENSE` and
+the package READMEs for their licenses.
 
 The API depends on FastAPI, SQLAlchemy, Alembic, Pydantic, uvloop, and other
-Python packages; their license metadata is available in the installed packages
-and will be collected in a generated third-party notices file before release.
+Python packages; their license metadata is available in the installed packages.
+The site uses Astro, Starlight, and related Node packages under their respective
+licenses.

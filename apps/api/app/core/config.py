@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     session_cookie_name: str = "txtflow_session"
     csrf_cookie_name: str = "txtflow_csrf"
     max_request_body_bytes: int = 65536
+    max_plugin_request_bytes: int = 2097152
+    max_plugin_bundle_bytes: int = 1048576
+    max_plugin_file_bytes: int = 262144
+    max_plugin_records: int = 10000
+    plugin_send_limit: int = 120
+    plugin_send_window_seconds: int = 60
 
     trusted_hosts: str = "localhost,127.0.0.1"
     cors_origins: str = ""
@@ -40,6 +46,7 @@ class Settings(BaseSettings):
     trusted_proxy_hops: int = 1
 
     email_backend: Literal["console", "memory", "resend"] = "console"
+    allow_console_email: bool = False
     email_from: str = "TxtFlow <hello@carlodflores.me>"
     resend_api_key: str = ""
     verification_token_ttl_hours: int = 24
@@ -49,6 +56,7 @@ class Settings(BaseSettings):
     auth_login_window_seconds: int = 600
     auth_login_account_limit: int = 100
     auth_login_account_window_seconds: int = 3600
+    signup_mode: Literal["open", "first_user", "closed"] = "first_user"
     auth_signup_limit: int = 5
     auth_signup_window_seconds: int = 3600
     public_send_limit: int = 60
@@ -97,6 +105,18 @@ class Settings(BaseSettings):
             raise ValueError("SESSION_IDLE_DAYS must be between 1 and SESSION_TTL_DAYS.")
         if self.max_request_body_bytes < 1024:
             raise ValueError("MAX_REQUEST_BODY_BYTES must be at least 1024.")
+        if self.max_plugin_bundle_bytes < 4096:
+            raise ValueError("MAX_PLUGIN_BUNDLE_BYTES must be at least 4096.")
+        if self.max_plugin_request_bytes < self.max_plugin_bundle_bytes:
+            raise ValueError("MAX_PLUGIN_REQUEST_BYTES must be at least MAX_PLUGIN_BUNDLE_BYTES.")
+        if self.max_plugin_file_bytes < 1024:
+            raise ValueError("MAX_PLUGIN_FILE_BYTES must be at least 1024.")
+        if self.max_plugin_file_bytes > self.max_plugin_bundle_bytes:
+            raise ValueError("MAX_PLUGIN_FILE_BYTES cannot exceed MAX_PLUGIN_BUNDLE_BYTES.")
+        if self.max_plugin_records < 100:
+            raise ValueError("MAX_PLUGIN_RECORDS must be at least 100.")
+        if self.plugin_send_limit < 1 or self.plugin_send_window_seconds < 1:
+            raise ValueError("PLUGIN_SEND_LIMIT and PLUGIN_SEND_WINDOW_SECONDS must be positive.")
         if self.trusted_proxy_hops < 1:
             raise ValueError("TRUSTED_PROXY_HOPS must be at least 1.")
 
@@ -113,10 +133,11 @@ class Settings(BaseSettings):
                 raise ValueError("TRUSTED_HOSTS must be set in production.")
             if any(not origin.startswith("https://") for origin in self.cors_origin_list):
                 raise ValueError("CORS_ORIGINS must use HTTPS in production.")
-            if self.email_backend == "console":
+            if self.email_backend == "console" and not self.allow_console_email:
                 raise ValueError(
                     "EMAIL_BACKEND=console would print verification and reset tokens "
-                    "to production logs. Configure a real email backend."
+                    "to production logs. Configure a real email backend or set "
+                    "ALLOW_CONSOLE_EMAIL=true if the logs are access-controlled."
                 )
             if self.email_backend == "resend" and not self.resend_api_key:
                 raise ValueError("RESEND_API_KEY is required when EMAIL_BACKEND=resend.")

@@ -32,12 +32,27 @@ class OutboxService {
             failureCode: item['failureCode']?.toString(),
             errorMessage: item['errorMessage']?.toString(),
           );
+          await api.sendWebhookEvent(
+            eventType: 'message.$status',
+            description: 'Message $messageId reported $status',
+            message: {
+              'id': messageId,
+              'status': status,
+              if (item['errorMessage'] != null)
+                'errorMessage': item['errorMessage'].toString(),
+            },
+            metadata: {'messageId': messageId, 'status': status},
+          );
           processed.add(id);
         } on ApiException catch (error) {
           if (error.isUnauthorized) break;
-          if (error.statusCode == 400 || error.statusCode == 404 || error.statusCode == 409) {
+          if (error.statusCode == 400 ||
+              error.statusCode == 404 ||
+              error.statusCode == 409) {
             processed.add(id);
-            await settings.addLog('Status update dropped for $messageId (${error.statusCode}).');
+            await settings.addLog(
+              'Status update dropped for $messageId (${error.statusCode}).',
+            );
           } else {
             break;
           }
@@ -53,7 +68,9 @@ class OutboxService {
           .toList();
       await settings.writeStatusOutbox(remaining);
       if (processed.isNotEmpty) {
-        await settings.addLog('Reported ${processed.length} delivery update(s).');
+        await settings.addLog(
+          'Reported ${processed.length} delivery update(s).',
+        );
       }
       return processed.length;
     } finally {
@@ -77,7 +94,9 @@ class OutboxService {
         final key = item['id']?.toString() ?? 'inbound-$index';
         final address = item['address']?.toString() ?? '';
         final body = item['body']?.toString() ?? '';
-        final timestamp = (item['timestamp'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch;
+        final timestamp =
+            (item['timestamp'] as num?)?.toInt() ??
+            DateTime.now().millisecondsSinceEpoch;
         final externalId = item['externalId']?.toString() ?? '';
         if (address.isEmpty || body.isEmpty || externalId.isEmpty) {
           processed.add(key);
@@ -93,9 +112,13 @@ class OutboxService {
           processed.add(key);
         } on ApiException catch (error) {
           if (error.isUnauthorized) break;
-          if (error.statusCode == 400 || error.statusCode == 404 || error.statusCode == 409) {
+          if (error.statusCode == 400 ||
+              error.statusCode == 404 ||
+              error.statusCode == 409) {
             processed.add(key);
-            await settings.addLog('Inbound message dropped (${error.statusCode}).');
+            await settings.addLog(
+              'Inbound message dropped (${error.statusCode}).',
+            );
           } else {
             break;
           }

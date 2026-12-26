@@ -32,6 +32,13 @@ void callbackDispatcher() {
       settings: settings,
       deviceInfo: DeviceInfoService(),
       notifications: NotificationService(),
+      mode: credentials.mode,
+      deviceId: credentials.deviceId,
+      headers: credentials.headers,
+      capabilities: credentials.capabilities,
+      whitelist: credentials.whitelist,
+      webhookUrl: credentials.webhookUrl,
+      webhookHeaders: credentials.webhookHeaders,
     );
     final result = await service.poll(isBackground: true);
     return result.status != GatewayPollStatus.offline;

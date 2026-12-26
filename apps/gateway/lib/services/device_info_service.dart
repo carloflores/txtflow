@@ -69,7 +69,9 @@ class DeviceInfoService {
 
   Future<int> getDefaultSimSubscriptionId() async {
     try {
-      final raw = await _channel.invokeMethod<dynamic>('getDefaultSimSubscriptionId');
+      final raw = await _channel.invokeMethod<dynamic>(
+        'getDefaultSimSubscriptionId',
+      );
       return (raw as num?)?.toInt() ?? -1;
     } on PlatformException {
       return -1;

@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
 
 import { ApiError, apiFetch } from './api'
+import { resetPlugins } from './pluginState'
 
 export type UserProfile = {
   id: string
@@ -95,4 +96,5 @@ export async function ensureSession(force = false) {
 export async function logoutSession() {
   await apiFetch('/api/auth/logout', { method: 'POST' })
   applySession(null)
+  resetPlugins()
 }

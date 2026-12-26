@@ -14,6 +14,10 @@ class InboundService {
     final address = message.address?.trim() ?? '';
     final body = message.body?.trim() ?? '';
     if (address.isEmpty || body.isEmpty) return;
+    if (!api.isSenderAllowed(address)) {
+      await settings.addLog('Ignored SMS from non-whitelisted $address.');
+      return;
+    }
 
     final timestamp = message.date ?? DateTime.now().millisecondsSinceEpoch;
     final externalId = '${address}_${timestamp}_${_stableHash(body)}';
@@ -61,6 +65,22 @@ class InboundService {
         'externalId': externalId,
       });
     }
+
+    await api.sendWebhookEvent(
+      eventType: 'message.received',
+      description: 'Received SMS from $address',
+      message: {
+        'id': externalId,
+        'direction': 'inbound',
+        'status': 'received',
+        'phoneNumber': address,
+        'body': body,
+        'occurredAt': DateTime.fromMillisecondsSinceEpoch(
+          timestamp,
+        ).toUtc().toIso8601String(),
+      },
+      metadata: {'phoneNumber': address},
+    );
   }
 
   static int _stableHash(String value) {

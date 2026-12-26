@@ -40,3 +40,11 @@ def test_wildcard_cors_is_rejected() -> None:
 def test_session_windows_are_sane() -> None:
     with pytest.raises(ValidationError):
         Settings(session_ttl_days=7, session_idle_days=8)
+
+
+def test_console_email_requires_explicit_opt_in_in_production() -> None:
+    with pytest.raises(ValidationError):
+        production_settings(email_backend="console")
+
+    allowed = production_settings(email_backend="console", allow_console_email=True)
+    assert allowed.allow_console_email is True

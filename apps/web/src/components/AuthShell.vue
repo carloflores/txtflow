@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { siteUrl } from '../config'
+
 withDefaults(
   defineProps<{
     asideTitle?: string
@@ -7,7 +9,7 @@ withDefaults(
   {
     asideTitle: 'Your phone. Your SIM. Your SMS API.',
     asideText:
-      'TxtFlow is a control plane for an Android SMS gateway. One app pairs with your account by QR, and the server handles the rest.',
+      'TxtFlow is the control plane for a self-hosted Android SMS gateway. Pair one phone by QR, and the server handles the rest.',
   },
 )
 </script>
@@ -17,10 +19,10 @@ withDefaults(
     <div class="auth-shell">
       <aside class="auth-aside">
         <div>
-          <router-link class="auth-brand" to="/" aria-label="TxtFlow home">
+          <a class="auth-brand" :href="siteUrl" aria-label="TxtFlow home">
             <img src="/logo.svg" alt="" />
             <span>TxtFlow</span>
-          </router-link>
+          </a>
           <h1>{{ asideTitle }}</h1>
           <p class="auth-text">{{ asideText }}</p>
         </div>
@@ -37,7 +39,7 @@ withDefaults(
             <small>Keep your normal messaging app and carrier plan.</small>
           </div>
           <div class="auth-stat-card auth-stat-card-wide">
-            <span>Web managed</span>
+            <span>Self-hosted</span>
             <strong>Send, receive, track</strong>
             <div class="auth-bars">
               <i />

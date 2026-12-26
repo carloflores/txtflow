@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 
 import AuthShell from '../components/AuthShell.vue'
 import { apiFetch } from '../services/api'
+import { ensureInstance } from '../services/instance'
 import { applySession, type AuthPayload } from '../services/session'
 
 const router = useRouter()
@@ -39,6 +40,7 @@ async function submit() {
       }),
     })
     applySession(payload)
+    void ensureInstance(true)
     await router.push('/onboarding')
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Unable to create the account.'
@@ -51,12 +53,14 @@ async function submit() {
 <template>
   <AuthShell
     aside-title="Run your own SMS gateway without the setup maze."
-    aside-text="Create an account, connect one Android phone, and send from the dashboard or an API. No per-user app builds."
+    aside-text="Create the first account on this self-hosted instance, connect one Android phone, and send from the dashboard or an API."
   >
     <div class="auth-copy">
       <p class="eyebrow">Sign up</p>
       <h2>Create your account</h2>
-      <p class="auth-text">Free during beta. One personal workspace, one gateway app.</p>
+      <p class="auth-text">
+        The first account bootstraps this instance. Public signup closes afterward.
+      </p>
     </div>
 
     <form class="auth-form" @submit.prevent="submit">

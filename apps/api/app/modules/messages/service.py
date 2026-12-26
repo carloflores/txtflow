@@ -6,7 +6,7 @@ from datetime import timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -16,11 +16,16 @@ from app.core.time import ensure_utc, from_millis, utcnow
 from app.modules.devices.models import Device
 from app.modules.messages.models import Message
 from app.modules.messages.schemas import (
+    ContactDirectoryEntryOut,
     DeviceMessageOut,
     InboundMessageCreate,
     MessageOut,
     MessageStatusUpdate,
+    MessageThreadOut,
+    ThreadLastMessageOut,
 )
+from app.modules.messages.templates import render_sms_template
+from app.modules.plugins.contacts import contact_directory, contact_index, phone_match_key
 from app.modules.workspaces.models import Workspace
 
 RETRYABLE_FAILURES = {"no_service", "radio_off", "null_pdu"}
@@ -116,7 +121,14 @@ def create_outbound_message(
         raise TooManyRequestsError("The message queue is full. Try again later.")
 
     normalized_phone = normalize_phone_number(phone_number)
-    cleaned_body = _clean_body(body)
+    contact = contact_index(db, workspace=workspace).get(phone_match_key(normalized_phone))
+    rendered_body = render_sms_template(
+        body,
+        workspace=workspace,
+        contact=contact,
+        metadata=metadata,
+    )
+    cleaned_body = _clean_body(rendered_body)
     device = _resolve_device(db, workspace=workspace, device_id=device_id)
     now = utcnow()
     payload = dict(metadata or {})
@@ -166,6 +178,105 @@ def list_messages(
         query = query.where(Message.status == status)
     query = query.order_by(Message.created_at.desc()).limit(min(max(limit, 1), 100))
     return list(db.scalars(query))
+
+
+def list_threads(
+    db: Session,
+    *,
+    workspace: Workspace,
+    limit: int = 100,
+) -> list[MessageThreadOut]:
+    reap_expired_leases(db, workspace_id=workspace.id)
+    ranked = (
+        select(
+            Message.id.label("id"),
+            Message.phone_number.label("phone_number"),
+            Message.direction.label("direction"),
+            Message.status.label("status"),
+            Message.body.label("body"),
+            Message.occurred_at.label("occurred_at"),
+            Message.created_at.label("created_at"),
+            func.count().over(partition_by=Message.phone_number).label("message_count"),
+            func.row_number()
+            .over(
+                partition_by=Message.phone_number,
+                order_by=(Message.occurred_at.desc(), Message.created_at.desc()),
+            )
+            .label("row_number"),
+            func.max(case((Message.direction == "inbound", Message.occurred_at), else_=None))
+            .over(partition_by=Message.phone_number)
+            .label("last_inbound_at"),
+            func.max(case((Message.direction == "outbound", Message.occurred_at), else_=None))
+            .over(partition_by=Message.phone_number)
+            .label("last_outbound_at"),
+        )
+        .where(Message.workspace_id == workspace.id)
+        .subquery()
+    )
+    rows = db.execute(
+        select(ranked)
+        .where(ranked.c.row_number == 1)
+        .order_by(ranked.c.occurred_at.desc(), ranked.c.created_at.desc())
+        .limit(max(1, min(limit, 200)))
+    ).all()
+
+    directory = contact_index(db, workspace=workspace)
+    threads: list[MessageThreadOut] = []
+    for row in rows:
+        contact = directory.get(phone_match_key(row.phone_number))
+        occurred_at = ensure_utc(row.occurred_at) or row.occurred_at
+        threads.append(
+            MessageThreadOut(
+                phone_number=row.phone_number,
+                contact_id=contact.id if contact else None,
+                contact_name=contact.name if contact else None,
+                message_count=int(row.message_count or 0),
+                last_inbound_at=ensure_utc(row.last_inbound_at),
+                last_outbound_at=ensure_utc(row.last_outbound_at),
+                last_message=ThreadLastMessageOut(
+                    id=row.id,
+                    direction=row.direction,
+                    status=row.status,
+                    body=row.body,
+                    occurred_at=occurred_at,
+                ),
+            )
+        )
+    return threads
+
+
+def list_thread_messages(
+    db: Session,
+    *,
+    workspace: Workspace,
+    phone_number: str,
+    limit: int = 200,
+) -> list[Message]:
+    reap_expired_leases(db, workspace_id=workspace.id)
+    normalized = normalize_phone_number(phone_number)
+    query = (
+        select(Message)
+        .where(Message.workspace_id == workspace.id)
+        .where(Message.phone_number == normalized)
+        .order_by(Message.occurred_at.desc(), Message.created_at.desc())
+        .limit(max(1, min(limit, 500)))
+    )
+    return list(reversed(list(db.scalars(query))))
+
+
+def message_contact_directory(
+    db: Session,
+    *,
+    workspace: Workspace,
+) -> list[ContactDirectoryEntryOut]:
+    return [
+        ContactDirectoryEntryOut(
+            id=entry.id,
+            name=entry.name,
+            phone_number=entry.phone_number,
+        )
+        for entry in contact_directory(db, workspace=workspace)
+    ]
 
 
 def reap_expired_leases(db: Session, *, workspace_id: UUID | None = None) -> int:

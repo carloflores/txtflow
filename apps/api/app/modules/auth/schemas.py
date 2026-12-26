@@ -50,3 +50,9 @@ class AuthPayload(APIModel):
 
 class VerifyEmailResponse(APIModel):
     verified: bool
+
+
+class InstanceOut(APIModel):
+    name: str
+    version: str
+    signup_open: bool

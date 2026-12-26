@@ -3,25 +3,29 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse
+from sqlalchemy.orm import Session
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 import app.models  # noqa: F401  (register SQLAlchemy models)
 from app import __version__
 from app.core.config import settings
-from app.core.database import ping_database
+from app.core.database import get_db, ping_database
 from app.core.errors import AppError, error_payload
 from app.core.middleware import SecurityHeadersMiddleware
 from app.modules.api_keys.router import router as api_keys_router
 from app.modules.auth.router import router as auth_router
+from app.modules.auth.schemas import InstanceOut
+from app.modules.auth.service import signup_open
 from app.modules.devices.device_router import router as device_router
 from app.modules.devices.router import router as devices_router
 from app.modules.messages.device_router import router as device_messages_router
 from app.modules.messages.public_router import router as public_messages_router
 from app.modules.messages.router import router as messages_router
+from app.modules.plugins.router import router as plugins_router
 from app.modules.workspaces.router import router as workspaces_router
 
 logger = logging.getLogger(__name__)
@@ -95,8 +99,17 @@ def create_app() -> FastAPI:
     app.include_router(device_router)
     app.include_router(api_keys_router)
     app.include_router(messages_router)
+    app.include_router(plugins_router)
     app.include_router(device_messages_router)
     app.include_router(public_messages_router)
+
+    @app.get("/api/instance", response_model=InstanceOut, tags=["instance"])
+    def instance(db: Session = Depends(get_db)) -> InstanceOut:
+        return InstanceOut(
+            name=settings.app_name,
+            version=__version__,
+            signup_open=signup_open(db),
+        )
 
     @app.get("/health-check", include_in_schema=False)
     def health_check() -> PlainTextResponse:

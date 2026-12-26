@@ -4,8 +4,10 @@ The Android app that turns a phone into the TxtFlow SMS gateway.
 
 - Package: `app.txtflow.gateway`
 - One build for every account and self-hosted instance
-- Pair once by QR or short code
-- All configuration is server-driven
+- Pair once by QR or short code with a TxtFlow platform, or scan a provider-hosted
+  QR (`txtflow://connect/v1`) to connect directly to an app such as VetOps
+- Platform configuration is server-driven; provider connections receive their
+  manifest from the provider's one-time pairing exchange
 - No local contacts, threads, groups, schedules, or message history
 - License: Apache-2.0
 
@@ -49,6 +51,25 @@ or the default-SMS role. It runs beside the user's normal messaging app.
 
 The app is at-most-once on the server side: it never re-sends a message that was
 already claimed. A lease expiry becomes a visible failure.
+
+## Provider-hosted connections
+
+TxtFlow Gateway can also act as the phone gateway for an external provider app.
+The provider creates a short-lived one-time code and displays a QR using:
+
+```text
+txtflow://connect/v1?server=https%3A%2F%2Fapi.vetops.example&code=<code>
+```
+
+TxtFlow Gateway exchanges the code at `POST {server}/txtflow/v1/pair` and stores
+the returned gateway URL, auth headers, optional webhook, polling preference,
+whitelist, and capabilities in Android secure storage. Runtime calls then use the
+provider endpoints (`/messages`, `/inbound`, `/message/status`, and optional
+`/health-check` and `/heartbeat`).
+
+The public contract is at
+<https://txtflow.carlodflores.me/docs/provider-integration/>. A runnable
+reference provider is in [`examples/provider_minimal`](examples/provider_minimal/README.md).
 
 ## Background behavior
 
@@ -106,8 +127,8 @@ Build a signed release with the repository script:
 ```
 
 The script verifies the signature, computes the APK SHA-256 and certificate
-fingerprint, copies the APK to the web download directory, and writes the release
-manifest. See `docs/release.md` for the full process.
+fingerprint, and writes `apps/site/src/data/android-release.json`. Upload the APK to
+GitLab Releases afterward. See `docs/release.md` for the full process.
 
 ## Attribution
 
@@ -122,4 +143,4 @@ the plugin's `LICENSE` and `README.md`.
 - No local message history or contacts by design.
 - Android carrier SMS rate limits apply.
 - Play Protect may warn when installing a sideloaded SMS app.
-- The signed APK, checksums, and update manifest are the next release milestone.
+- Signed APKs, checksums, and the release manifest are published through GitLab Releases and `scripts/release_apk.sh`.

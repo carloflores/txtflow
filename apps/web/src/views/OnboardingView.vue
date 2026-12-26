@@ -14,6 +14,7 @@ import QRCode from 'qrcode'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import WorkspaceShell from '../components/WorkspaceShell.vue'
+import { siteLink } from '../config'
 import UiStatus from '../components/ui/UiStatus.vue'
 import {
   createPairingCode,
@@ -140,10 +141,10 @@ onBeforeUnmount(stopTimers)
         <RefreshCw :size="15" :class="{ 'ui-spin': loading }" />
         {{ loading ? 'Refreshing' : 'Refresh' }}
       </button>
-      <router-link class="ui-btn ui-btn--secondary" to="/download">
+      <a class="ui-btn ui-btn--secondary" :href="siteLink('/download/')" target="_blank" rel="noreferrer">
         <Download :size="15" />
         Install guide
-      </router-link>
+      </a>
       <button v-if="devices.length && !pairing" class="ui-btn ui-btn--primary" type="button" :disabled="starting" @click="startPairing">
         <Smartphone :size="15" />
         Add another phone
@@ -373,10 +374,10 @@ onBeforeUnmount(stopTimers)
                   </span>
                 </div>
               </div>
-              <router-link class="ui-btn ui-btn--primary ui-btn--wide" to="/download" style="margin-top: 14px">
+              <a class="ui-btn ui-btn--primary ui-btn--wide" :href="siteLink('/download/')" target="_blank" rel="noreferrer" style="margin-top: 14px">
                 <Download :size="15" />
                 Install the gateway
-              </router-link>
+              </a>
             </div>
           </section>
 

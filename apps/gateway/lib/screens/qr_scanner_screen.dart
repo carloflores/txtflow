@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../models/pairing_payload.dart';
+import '../models/provider_connection.dart';
 
 class QrScannerScreen extends StatefulWidget {
   const QrScannerScreen({super.key});
@@ -28,13 +29,16 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
     if (_handled || capture.barcodes.isEmpty) return;
     final raw = capture.barcodes.first.rawValue;
     if (raw == null || raw.isEmpty) return;
-    final payload = PairingPayload.parse(raw);
-    if (payload == null) {
-      setState(() => _error = 'That QR code is not a TxtFlow pairing code.');
+    if (PairingPayload.parse(raw) == null &&
+        ProviderQrPayload.tryParse(raw) == null) {
+      setState(
+        () =>
+            _error = 'That QR code is not a TxtFlow pairing or provider code.',
+      );
       return;
     }
     _handled = true;
-    Navigator.of(context).pop(payload);
+    Navigator.of(context).pop(raw);
   }
 
   @override

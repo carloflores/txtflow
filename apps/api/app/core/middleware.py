@@ -19,7 +19,12 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
                 parsed_length = int(content_length)
                 if parsed_length < 0:
                     return self._error(request, 400, "bad_request", "Invalid Content-Length.")
-                if parsed_length > settings.max_request_body_bytes:
+                body_limit = (
+                    settings.max_plugin_request_bytes
+                    if request.url.path.startswith("/api/plugins")
+                    else settings.max_request_body_bytes
+                )
+                if parsed_length > body_limit:
                     return self._error(
                         request,
                         413,

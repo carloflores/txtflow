@@ -1,0 +1,532 @@
+---
+import {
+  ArrowRight,
+  CircleCheck,
+  Code,
+  Container,
+  Copy,
+  Database,
+  LifeBuoy,
+  LockKeyhole,
+  MessageSquare,
+  QrCode,
+  Server,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+  Terminal,
+} from '@lucide/astro'
+
+import GitLabIcon from '../components/GitLabIcon.astro'
+import SiteLayout from '../layouts/SiteLayout.astro'
+import release from '../data/android-release.json'
+import { GITLAB_RELEASES_URL, GITLAB_URL } from '../consts'
+
+const steps = [
+  {
+    number: '1',
+    title: 'Deploy the control plane',
+    description:
+      'Run the Docker Compose bundle on any Linux host. Postgres, migrations, TLS, and the dashboard come up together.',
+  },
+  {
+    number: '2',
+    title: 'Install the gateway',
+    description:
+      'Download the signed APK from GitLab Releases or build it yourself. One app works with every self-hosted instance.',
+  },
+  {
+    number: '3',
+    title: 'Pair once and send',
+    description:
+      'Scan a QR code, grant SMS permission, and send from the dashboard or API. Every delivery state is visible.',
+  },
+]
+
+const features = [
+  {
+    title: 'One app for every instance',
+    description:
+      'No per-user API URLs, tokens, headers, or webhooks. Pair once; the server configures polling, SIM, and permissions.',
+    icon: Smartphone,
+  },
+  {
+    title: 'Your phone, your SIM',
+    description:
+      'Keep your carrier and your normal messaging app. Messages leave from your own number, not a rented shortcode.',
+    icon: MessageSquare,
+  },
+  {
+    title: 'Server-driven configuration',
+    description:
+      'Change polling and the preferred SIM from the dashboard. The gateway syncs the change on its next check-in.',
+    icon: QrCode,
+  },
+  {
+    title: 'Delivery visibility',
+    description:
+      'See queued, sending, sent, delivered, and failed with clear failure reasons and explicit retries.',
+    icon: CircleCheck,
+  },
+  {
+    title: 'Developer API',
+    description:
+      'A small HTTP API with workspace keys, idempotency, delivery status, and a documented device protocol.',
+    icon: Code,
+  },
+  {
+    title: 'Yours end to end',
+    description:
+      'AGPL-3.0 server, Apache-2.0 gateway. Inspect the code, own the data, and run it on your own infrastructure.',
+    icon: Sparkles,
+  },
+]
+
+const docs = [
+  {
+    title: 'Self-hosting quickstart',
+    description: 'Clone, configure, and run the full stack with Docker Compose.',
+    href: '/docs/self-hosting/',
+    icon: Server,
+  },
+  {
+    title: 'Android gateway',
+    description: 'Install the signed APK, pair a phone, and handle background limits.',
+    href: '/docs/android-app/',
+    icon: Smartphone,
+  },
+  {
+    title: 'Public API',
+    description: 'API keys, sending, status, errors, limits, and copy-ready examples.',
+    href: '/docs/api/',
+    icon: Code,
+  },
+  {
+    title: 'Troubleshooting',
+    description: 'Deployment, pairing, permission, and delivery decision trees.',
+    href: '/docs/troubleshooting/',
+    icon: LifeBuoy,
+  },
+]
+
+const faqs = [
+  {
+    question: 'Is there a hosted version?',
+    answer:
+      'No. TxtFlow is self-hosted software. You run the control plane on your own server, and your messages stay on infrastructure you control.',
+  },
+  {
+    question: 'What do I need to run it?',
+    answer:
+      'A Linux server with Docker and Docker Compose, a domain pointed at that server, and an Android phone with an active SIM that can send SMS.',
+  },
+  {
+    question: 'Do I need a second phone?',
+    answer:
+      'No. You can use your main Android phone. TxtFlow runs beside your normal messaging app and does not replace it.',
+  },
+  {
+    question: 'Does TxtFlow read all my texts?',
+    answer:
+      'No. It does not import SMS history, read the existing inbox, or require the default-SMS role. It forwards messages received while the gateway is installed, paired, permissioned, and connected.',
+  },
+  {
+    question: 'Why is the app not on Google Play?',
+    answer:
+      'Google Play restricts apps that send SMS outside the default messaging role. TxtFlow publishes a signed APK with checksums and a signing-certificate fingerprint.',
+  },
+  {
+    question: 'Is it really free?',
+    answer:
+      'The software is free and open source. Your carrier still charges for SMS according to your mobile plan, and you pay for your own server. There is no per-message fee from TxtFlow.',
+  },
+]
+
+const releaseSize = `${(release.sizeBytes / (1024 * 1024)).toFixed(1)} MB`
+---
+
+<SiteLayout>
+  <section class="landing-hero">
+    <div class="landing-hero-inner landing-hero-grid">
+      <div class="landing-hero-copy">
+        <p class="eyebrow">Open-source Android SMS gateway</p>
+        <h1>Turn an Android phone into an SMS gateway <em>you own.</em></h1>
+        <p class="landing-hero-sub">
+          TxtFlow is a self-hosted control plane for a phone and its SIM. Deploy it with
+          Docker, pair once, and send or receive SMS from a clean web dashboard or your
+          own code. No hosted account, no per-message platform fee.
+        </p>
+        <div class="landing-hero-actions">
+          <a class="button primary" href="/docs/self-hosting/">
+            Self-hosting guide
+            <ArrowRight size={15} />
+          </a>
+          <a class="button" href={GITLAB_URL} target="_blank" rel="noreferrer">
+            <GitLabIcon />
+            View source
+          </a>
+        </div>
+        <div class="landing-hero-chips">
+          <span><Sparkles size={13} /> AGPL-3.0</span>
+          <span><Container size={13} /> Docker Compose</span>
+          <span><Smartphone size={13} /> Android 8+</span>
+          <span><Code size={13} /> REST API</span>
+        </div>
+      </div>
+
+      <div class="landing-hero-visual" aria-hidden="true">
+        <div class="hero-product">
+          <div class="hero-product-bar">
+            <span class="hero-dots"><i></i><i></i><i></i></span>
+            <span class="hero-url">app.your-domain.example/dashboard</span>
+            <span class="hero-live"><i></i> Live</span>
+          </div>
+          <div class="hero-product-body">
+            <aside class="hero-product-side">
+              <span class="hero-side-brand">TxtFlow</span>
+              <span class="hero-side-item is-active">Overview</span>
+              <span class="hero-side-item">Devices</span>
+              <span class="hero-side-item">Messages</span>
+              <span class="hero-side-item">API keys</span>
+              <span class="hero-side-spacer"></span>
+              <span class="hero-side-device"><i></i> Demo Pixel</span>
+            </aside>
+            <div class="hero-product-main">
+              <div class="hero-product-head">
+                <div>
+                  <span class="hero-kicker">Dashboard</span>
+                  <strong>Overview</strong>
+                </div>
+                <span class="hero-pill">1/1 online</span>
+              </div>
+              <div class="hero-product-stats">
+                <div><span>Messages today</span><strong>128</strong><small>+18%</small></div>
+                <div><span>Delivery rate</span><strong>99.2%</strong><small>healthy</small></div>
+                <div><span>In the queue</span><strong>0</strong><small>caught up</small></div>
+              </div>
+              <div class="hero-chart">
+                <span style="height: 26%"></span>
+                <span style="height: 38%"></span>
+                <span style="height: 32%"></span>
+                <span style="height: 54%"></span>
+                <span style="height: 48%"></span>
+                <span style="height: 72%"></span>
+                <span style="height: 64%"></span>
+                <span style="height: 84%"></span>
+                <span style="height: 70%"></span>
+                <span style="height: 96%"></span>
+              </div>
+              <div class="hero-feed">
+                <div class="hero-feed-row">
+                  <span class="hero-feed-icon"><MessageSquare size={12} /></span>
+                  <span class="hero-feed-copy">
+                    <strong>+639171234567</strong>
+                    <small>Your appointment is confirmed.</small>
+                  </span>
+                  <span class="hero-chip is-green">Delivered</span>
+                </div>
+                <div class="hero-feed-row">
+                  <span class="hero-feed-icon is-in"><MessageSquare size={12} /></span>
+                  <span class="hero-feed-copy">
+                    <strong>+639988887777</strong>
+                    <small>Thanks! See you at 10:30.</small>
+                  </span>
+                  <span class="hero-chip is-blue">Received</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="hero-float">
+          <span class="hero-float-icon"><Terminal size={14} /></span>
+          <div><strong>Self-hosted</strong><span>docker compose up -d</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how-it-works" class="landing-section">
+    <div class="landing-section-inner">
+      <p class="eyebrow" data-reveal>How it works</p>
+      <h2 data-reveal>Your own gateway, connected in three steps</h2>
+      <div class="landing-steps">
+        {
+          steps.map((step) => (
+            <article class="landing-step-card" data-reveal>
+              <span class="landing-step-number">{step.number}</span>
+              <h3>{step.title}</h3>
+              <p>{step.description}</p>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="landing-section landing-section-alt">
+    <div class="landing-section-inner">
+      <p class="eyebrow" data-reveal>What you get</p>
+      <h2 data-reveal>A platform, not a pile of settings</h2>
+      <div class="landing-features-grid">
+        {
+          features.map((item) => {
+            const Icon = item.icon
+            return (
+              <article class="landing-feature-card" data-reveal>
+                <span class="landing-feature-icon"><Icon size={18} /></span>
+                <h3>{item.title}</h3>
+                <p>{item.description}</p>
+              </article>
+            )
+          })
+        }
+      </div>
+    </div>
+  </section>
+
+  <section id="self-hosting" class="landing-section">
+    <div class="landing-section-inner">
+      <div class="landing-api-grid">
+        <div>
+          <p class="eyebrow" data-reveal>Self-hosting</p>
+          <h2 data-reveal>From fresh server to first SMS in minutes.</h2>
+          <p class="landing-section-copy" data-reveal>
+            One Docker Compose bundle runs Postgres, the API, the dashboard, and Caddy
+            for automatic HTTPS. Your data stays in your database, on your host.
+          </p>
+          <ul class="landing-check-list" data-reveal>
+            <li><CircleCheck size={15} /> One command for the full stack.</li>
+            <li><CircleCheck size={15} /> Migrations run automatically on boot.</li>
+            <li><CircleCheck size={15} /> Automatic TLS with Caddy.</li>
+            <li><CircleCheck size={15} /> The first account bootstraps the instance; signup then closes.</li>
+          </ul>
+          <a class="button" href="/docs/self-hosting/">
+            Open the quickstart
+            <ArrowRight size={14} />
+          </a>
+        </div>
+
+        <div class="landing-code-card">
+          <div class="landing-code-head">
+            <span><i></i><i></i><i></i></span>
+            <span>deploy.sh</span>
+          </div>
+          <pre class="landing-code" data-copy-source><code><span class="token-command">git clone</span> https://gitlab.com/twoeight/txtflow.git
+<span class="token-command">cd</span> txtflow/deploy/selfhost
+<span class="token-command">cp</span> .env.example .env
+<span class="token-comment"># set TXTFLOW_DOMAIN, APP_SECRET, POSTGRES_PASSWORD</span>
+<span class="token-command">docker compose up -d --build</span><span class="terminal-cursor"></span></code></pre>
+          <div class="landing-code-foot">
+            <span class="hero-chip is-green">https://your-domain</span>
+            <span>first account creates the workspace</span>
+            <button class="code-copy" type="button" data-copy-button aria-live="polite">
+              <Copy size={11} />
+              <span>Copy</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="developers" class="landing-section landing-section-alt">
+    <div class="landing-section-inner">
+      <div class="landing-api-grid">
+        <div>
+          <p class="eyebrow" data-reveal>For developers</p>
+          <h2 data-reveal>A small API for your own workflows.</h2>
+          <p class="landing-section-copy" data-reveal>
+            Create a workspace API key, send a message, and follow its status. Use
+            idempotency keys so retries never duplicate an SMS. Build your own gateway
+            client against the same documented device protocol.
+          </p>
+          <ul class="landing-check-list" data-reveal>
+            <li><CircleCheck size={15} /> Workspace-scoped API keys with explicit scopes.</li>
+            <li><CircleCheck size={15} /> Idempotent sends and consistent errors.</li>
+            <li><CircleCheck size={15} /> Delivery status by message ID.</li>
+            <li><CircleCheck size={15} /> Device protocol documented end to end.</li>
+          </ul>
+          <a class="button" href="/docs/api/">
+            Open API documentation
+            <ArrowRight size={14} />
+          </a>
+        </div>
+        <div class="landing-code-card">
+          <div class="landing-code-head">
+            <span><i></i><i></i><i></i></span>
+            <span>send-sms.sh</span>
+          </div>
+          <pre class="landing-code"><code><span class="token-command">curl</span> -X POST https://sms.your-domain.example/v1/messages \
+  -H <span class="token-value">"Authorization: Bearer tf_live_..."</span> \
+  -H <span class="token-value">"Content-Type: application/json"</span> \
+  -H <span class="token-value">"Idempotency-Key: order-1042"</span> \
+  -d <span class="token-value">'&#123;
+    "to": "+639171234567",
+    "body": "Your order is ready for pickup."
+  &#125;'</span></code></pre>
+          <div class="landing-code-foot">
+            <span class="hero-chip is-green">201 Created</span>
+            <span>status: queued</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="android-app" class="landing-section">
+    <div class="landing-section-inner">
+      <p class="eyebrow" data-reveal>The Android app</p>
+      <h2 data-reveal>One build. No per-user setup.</h2>
+      <div class="landing-download-card" data-reveal>
+        <div class="landing-download-main">
+          <div class="landing-download-brand">
+            <span class="landing-download-mark">
+              <img src="/logo.svg" alt="" width="28" height="28" />
+            </span>
+            <div>
+              <h3>TxtFlow Gateway</h3>
+              <span>Signed Android build</span>
+            </div>
+          </div>
+          <p>
+            Install once, scan a pairing code, and let the server handle polling, SIM
+            preference, and configuration. No API URLs or secret headers on the phone.
+          </p>
+          <div class="landing-download-actions">
+            <a class="button primary" href={release.downloadUrl} target="_blank" rel="noreferrer">
+              Download from GitLab
+            </a>
+            <a class="button" href="/docs/build-gateway/">Build from source</a>
+            <a class="button ghost" href="/docs/android-app/">Install guide</a>
+          </div>
+        </div>
+        <aside class="landing-download-facts">
+          <div><span>Version</span><strong>v{release.version}</strong></div>
+          <div><span>APK size</span><strong>{releaseSize}</strong></div>
+          <div><span>Requires</span><strong>Android 8+</strong></div>
+          <div><span>License</span><strong>Apache-2.0</strong></div>
+          <p>
+            SHA-256 and the signing-certificate fingerprint are published on the
+            download page. Prefer building from source if you want to verify every line.
+          </p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section id="security" class="landing-section landing-section-alt">
+    <div class="landing-section-inner">
+      <p class="eyebrow" data-reveal>Trust and control</p>
+      <h2 data-reveal>Sideload with confidence. Self-host with proof.</h2>
+      <div class="landing-trust-grid">
+        <article class="landing-trust-card" data-reveal>
+          <span class="landing-feature-icon"><ShieldCheck size={18} /></span>
+          <h3>Signed releases</h3>
+          <p>Every APK is signed, checksummed, and published from the repository with a certificate fingerprint.</p>
+        </article>
+        <article class="landing-trust-card" data-reveal>
+          <span class="landing-feature-icon"><LockKeyhole size={18} /></span>
+          <h3>Minimal permissions</h3>
+          <p>Send and receive SMS, phone/SIM access, and notifications. No inbox reading, contacts, or default-SMS role.</p>
+        </article>
+        <article class="landing-trust-card" data-reveal>
+          <span class="landing-feature-icon"><Database size={18} /></span>
+          <h3>Yours to audit</h3>
+          <p>The server is AGPL-3.0, the gateway is Apache-2.0, and your messages never leave your infrastructure.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="landing-section">
+    <div class="landing-section-inner">
+      <p class="eyebrow" data-reveal>Documentation</p>
+      <h2 data-reveal>Answers before you ask.</h2>
+      <p class="landing-section-copy" data-reveal>
+        The docs cover the full self-hosting path, the dashboard, the API, and the
+        Android gateway — plus a troubleshooting tree for when a carrier or an OEM
+        does something unexpected.
+      </p>
+      <div class="landing-doc-grid">
+        {
+          docs.map((item) => {
+            const Icon = item.icon
+            return (
+              <a class="landing-doc-card" href={item.href} data-reveal>
+                <span class="landing-feature-icon"><Icon size={18} /></span>
+                <strong>{item.title}</strong>
+                <span>{item.description}</span>
+                <em>Open the guide <ArrowRight size={13} /></em>
+              </a>
+            )
+          })
+        }
+      </div>
+      <a class="landing-docs-all" href="/docs/">
+        Browse all documentation <ArrowRight size={14} />
+      </a>
+    </div>
+  </section>
+
+  <section class="landing-section landing-section-alt">
+    <div class="landing-section-inner">
+      <p class="eyebrow" data-reveal>Common questions</p>
+      <h2 data-reveal>Before you deploy</h2>
+      <div class="landing-faq-list">
+        {
+          faqs.map((faq) => (
+            <details class="landing-faq-item" data-reveal>
+              <summary>{faq.question}</summary>
+              <p>{faq.answer}</p>
+            </details>
+          ))
+        }
+      </div>
+      <p class="landing-faq-more" data-reveal>
+        More answers in the <a href="/docs/faq/">FAQ</a> and
+        <a href="/docs/troubleshooting/">troubleshooting guide</a>.
+      </p>
+    </div>
+  </section>
+
+  <section class="landing-section landing-cta">
+    <div class="landing-section-inner landing-cta-inner">
+      <p class="eyebrow">Ready when you are</p>
+      <h2>Stand up your own SMS gateway.</h2>
+      <p>One server, one Android phone, one Docker command. Your data stays yours.</p>
+      <div class="landing-hero-actions">
+        <a class="button primary" href="/docs/self-hosting/">
+          Start self-hosting
+          <ArrowRight size={14} />
+        </a>
+        <a class="button" href={GITLAB_RELEASES_URL} target="_blank" rel="noreferrer">
+          <GitLabIcon />
+          Releases
+        </a>
+      </div>
+      <p class="landing-cta-fine">
+        AGPL-3.0 · Apache-2.0 · <a href="/docs/license/">Licenses</a> ·
+        <a href={GITLAB_URL} target="_blank" rel="noreferrer">Source</a>
+      </p>
+    </div>
+  </section>
+</SiteLayout>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>('[data-copy-button]')
+  const source = document.querySelector<HTMLElement>('[data-copy-source]')
+  if (button && source) {
+    button.addEventListener('click', async () => {
+      const label = button.querySelector('span')
+      try {
+        await navigator.clipboard.writeText(source.innerText.replace(/\n$/, ''))
+        if (label) label.textContent = 'Copied'
+      } catch {
+        if (label) label.textContent = 'Copy failed'
+      }
+      window.setTimeout(() => {
+        if (label) label.textContent = 'Copy'
+      }, 1600)
+    })
+  }
+</script>

@@ -1,0 +1,16 @@
+{
+  "version": "1.0.0",
+  "build": 1,
+  "downloadUrl": "https://gitlab.com/twoeight/txtflow/-/releases",
+  "sha256": "079dffc84ed4faf42007e37ac54257ca015ca9a1ca3930b078733e4c9c8a9ef0",
+  "certificateSha256": "d8fb920fdf11a7574424594af54214ac9d548704ddf9f06f3968a6f1d743fa45",
+  "sizeBytes": 71147004,
+  "publishedAt": "2026-12-12T00:00:00+00:00",
+  "minSupportedVersion": "1.0.0",
+  "changelog": [
+    "First signed platform gateway release.",
+    "QR and short-code pairing with secure device tokens.",
+    "Server-driven polling, SIM, and permission configuration.",
+    "Inbound SMS forwarding and outbound send with sent/delivered reporting."
+  ]
+}

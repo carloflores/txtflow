@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,18 +17,22 @@ class SettingsStore {
     await _prefs.reload();
   }
 
-  bool get serviceRunning => _prefs.getBool(AppConstants.prefServiceRunning) ?? false;
+  bool get serviceRunning =>
+      _prefs.getBool(AppConstants.prefServiceRunning) ?? false;
 
   Future<void> setServiceRunning(bool value) async {
     await _prefs.setBool(AppConstants.prefServiceRunning, value);
   }
 
   int get pollingIntervalMinutes =>
-      _prefs.getInt(AppConstants.prefPollingInterval) ?? AppConstants.minimumBackgroundMinutes;
+      _prefs.getInt(AppConstants.prefPollingInterval) ??
+      AppConstants.minimumBackgroundMinutes;
 
-  int? get preferredSimSubscriptionId => _prefs.getInt(AppConstants.prefPreferredSim);
+  int? get preferredSimSubscriptionId =>
+      _prefs.getInt(AppConstants.prefPreferredSim);
 
-  int? get selectedSimSubscriptionId => _prefs.getInt(AppConstants.prefSelectedSim);
+  int? get selectedSimSubscriptionId =>
+      _prefs.getInt(AppConstants.prefSelectedSim);
 
   Future<void> setSelectedSimSubscriptionId(int? value) async {
     if (value == null || value < 0) {
@@ -45,7 +50,8 @@ class SettingsStore {
     await _prefs.setInt(AppConstants.prefLastPollAt, value);
   }
 
-  String get lastServerUrl => _prefs.getString(AppConstants.prefLastServerUrl) ?? '';
+  String get lastServerUrl =>
+      _prefs.getString(AppConstants.prefLastServerUrl) ?? '';
 
   Future<void> setLastServerUrl(String value) async {
     await _prefs.setString(AppConstants.prefLastServerUrl, value);
@@ -58,9 +64,24 @@ class SettingsStore {
     await _prefs.setBool(AppConstants.prefNotifications, value);
   }
 
-  String get dashboardUrl => _prefs.getString(AppConstants.prefDashboardUrl) ?? '';
+  String get dashboardUrl =>
+      _prefs.getString(AppConstants.prefDashboardUrl) ?? '';
 
-  String get phoneNumber => _prefs.getString(AppConstants.prefPhoneNumber) ?? '';
+  String get phoneNumber =>
+      _prefs.getString(AppConstants.prefPhoneNumber) ?? '';
+
+  Future<String> localDeviceId() async {
+    final existing = _prefs.getString(AppConstants.prefLocalDeviceId);
+    if (existing != null && existing.isNotEmpty) return existing;
+    final random = Random.secure();
+    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    final id = List.generate(
+      16,
+      (_) => chars[random.nextInt(chars.length)],
+    ).join();
+    await _prefs.setString(AppConstants.prefLocalDeviceId, id);
+    return id;
+  }
 
   Future<void> setPhoneNumber(String value) async {
     if (value.isEmpty) {
@@ -85,7 +106,10 @@ class SettingsStore {
   }
 
   Future<void> setConfig(DeviceConfig config) async {
-    await _prefs.setInt(AppConstants.prefPollingInterval, config.pollingIntervalMinutes);
+    await _prefs.setInt(
+      AppConstants.prefPollingInterval,
+      config.pollingIntervalMinutes,
+    );
     await _prefs.setInt(AppConstants.prefConfigVersion, config.configVersion);
     await _prefs.setString(AppConstants.prefDashboardUrl, config.dashboardUrl);
     final preferred = config.preferredSimSubscriptionId;
@@ -96,7 +120,8 @@ class SettingsStore {
     }
   }
 
-  List<String> get logs => _prefs.getStringList(AppConstants.prefLogs) ?? const [];
+  List<String> get logs =>
+      _prefs.getStringList(AppConstants.prefLogs) ?? const [];
 
   Future<void> addLog(String message) async {
     final current = List<String>.from(logs);

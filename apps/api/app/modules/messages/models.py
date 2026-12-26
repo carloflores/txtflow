@@ -40,6 +40,7 @@ class Message(Base):
         ),
         Index("ix_messages_workspace_created", "workspace_id", "created_at"),
         Index("ix_messages_device_status", "workspace_id", "device_id", "status"),
+        Index("ix_messages_thread", "workspace_id", "phone_number", "occurred_at"),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)

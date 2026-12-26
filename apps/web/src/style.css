@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/inter-latin.woff2") format("woff2");
+}
+
 :root {
   font-family: Inter, system-ui, sans-serif;
   color: #111111;
@@ -210,7 +218,7 @@ h3 {
 
 .auth-bars i {
   display: block;
-  background: var(--yellow);
+  background: #2f6bff;
 }
 
 .auth-bars i:nth-child(1) {

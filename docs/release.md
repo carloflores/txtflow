@@ -2,7 +2,7 @@
 
 ## Signing key
 
-The first local release key is stored outside version control:
+The release key is stored outside version control:
 
 - Keystore: `apps/gateway/android/app/txtflow-release.jks`
 - Passwords/config: `apps/gateway/android/key.properties`
@@ -32,54 +32,47 @@ The script:
 2. Builds a signed universal release APK.
 3. Verifies the signature with `apksigner`.
 4. Computes the APK SHA-256 and certificate fingerprint.
-5. Copies the APK to `apps/web/public/downloads/`.
-6. Writes `apps/web/public/releases/android.json`.
+5. Writes `apps/site/src/data/android-release.json` and copies it to
+   `apps/web/public/releases/android.json` for the dashboard update notice.
 
-The APK and manifest in `public/` are local release artifacts and are ignored by
-git. For production, upload the APK to object storage/CDN and update the manifest
-URL; do not commit binaries.
+The APK itself is **not** committed and is **not** hosted on Vercel. Upload it as
+a GitLab Release asset:
+
+```bash
+# Example; use the tag that matches pubspec.yaml.
+glab release create v1.0.0 \
+  apps/gateway/build/app/outputs/flutter-apk/app-release.apk \
+  --name "TxtFlow Gateway v1.0.0" \
+  --notes "Signed gateway release."
+```
+
+Then either leave `downloadUrl` pointing at the releases page or set
+`TXTFLOW_APK_URL` to the direct asset URL and rerun the script. Commit the updated
+manifest.
 
 ## Versioning
 
 - Increment `version` in `apps/gateway/pubspec.yaml` for every public build.
 - `versionName` is user-facing (`1.0.1`), `versionCode` is the build number.
-- Never reuse a versionCode for a new APK.
+- Never reuse a `versionCode` for a new APK.
 - The server can keep serving older protocol versions while the app is updated.
-
-## Serving
-
-Local:
-
-```bash
-cd apps/web
-npm run dev
-```
-
-Then open `http://127.0.0.1:5173/download`. The page reads the manifest and serves
-the APK from `/downloads/...`.
-
-Production:
-
-- Upload the APK to the official domain or object storage.
-- Update `downloadUrl` in the manifest to the final HTTPS URL.
-- Keep the checksum and certificate fingerprint in the manifest.
-- Serve the download over HTTPS with a stable domain.
+- Override the build number for a hotfix with `TXTFLOW_VERSION_CODE=...`.
 
 ## Trust and Play Protect
 
 The download page shows the SHA-256 and certificate fingerprint. The app is
-sideloaded because Google Play restricts SMS gateway apps. Include this
-explanation and Play Protect instructions in the public install guide:
+sideloaded because Google Play restricts SMS gateway apps. The install guide
+explains:
 
 - Verify the checksum before installing.
-- Prefer the official domain.
+- Prefer the official GitLab release or your own build.
 - Explain the “Install anyway” flow.
 - Tell users to re-enable protections after installing.
 - Never disable Play Protect on a device you do not control.
 
 ## Update manifest
 
-`apps/web/public/releases/android.json` currently drives the download page. A
-future `/api/app/version` endpoint can expose the same data to the app for an
-in-app update banner, with `latestVersion`, `minSupportedVersion`, `downloadUrl`,
+`apps/site/src/data/android-release.json` drives the download page. A future
+`/api/app/version` endpoint can expose the same data to the app for an in-app
+update banner, with `latestVersion`, `minSupportedVersion`, `downloadUrl`,
 `sha256`, and `changelog`.

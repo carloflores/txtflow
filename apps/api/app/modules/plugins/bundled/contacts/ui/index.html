@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Contacts &amp; Groups</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="app-head">
+        <nav class="tabs" aria-label="Contacts sections">
+          <button class="tab" type="button" data-tab="contacts">Contacts</button>
+          <button class="tab" type="button" data-tab="groups">Groups</button>
+        </nav>
+        <div class="head-actions" id="head-actions"></div>
+      </header>
+      <main class="view" id="view" aria-live="polite">
+        <div class="loading">Loading your address book…</div>
+      </main>
+    </div>
+    <div id="modal-root"></div>
+    <div class="toast" id="toast" role="status" hidden></div>
+    <script src="/api/plugins/runtime/sdk.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

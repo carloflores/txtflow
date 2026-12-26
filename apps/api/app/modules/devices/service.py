@@ -107,7 +107,6 @@ def pairing_code_out(*, pairing: PairingCode, code: str) -> PairingCodeOut:
         id=pairing.id,
         code=code,
         qr_payload=qr_payload,
-        pairing_url=f"{settings.web_base_url.rstrip('/')}/pair/{code}",
         expires_at=expires_at,
         expires_in_seconds=expires_in,
     )

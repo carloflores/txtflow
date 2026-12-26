@@ -13,6 +13,14 @@ class AppConstants {
   static const secureDeviceId = 'secure_device_id';
   static const secureDeviceName = 'secure_device_name';
   static const secureWorkspaceName = 'secure_workspace_name';
+  static const secureConnectionMode = 'secure_connection_mode';
+  static const secureProviderId = 'secure_provider_id';
+  static const secureGatewayHeaders = 'secure_gateway_headers';
+  static const secureCapabilities = 'secure_capabilities';
+  static const securePollingInterval = 'secure_polling_interval';
+  static const secureWhitelist = 'secure_whitelist';
+  static const secureWebhookUrl = 'secure_webhook_url';
+  static const secureWebhookHeaders = 'secure_webhook_headers';
 
   static const prefServiceRunning = 'service_running';
   static const prefPollingInterval = 'polling_interval_minutes';
@@ -29,6 +37,7 @@ class AppConstants {
   static const prefPhoneNumber = 'system_phone_number';
   static const prefDeviceInfo = 'cached_device_info';
   static const prefDashboardUrl = 'dashboard_url';
+  static const prefLocalDeviceId = 'local_device_id';
 
   static const maxLogs = 200;
   static const maxProcessedIds = 100;

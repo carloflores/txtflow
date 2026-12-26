@@ -8,6 +8,7 @@ import 'package:workmanager/workmanager.dart';
 
 import '../core/constants.dart';
 import '../models/device_config.dart';
+import '../models/provider_connection.dart';
 import '../models/sim_card.dart';
 import 'api_client.dart';
 import 'device_info_service.dart';
@@ -41,10 +42,34 @@ class GatewayService {
     required this.settings,
     required this.deviceInfo,
     required this.notifications,
-  }) : api = ApiClient(serverUrl, deviceToken);
+    this.mode = ConnectionMode.platform,
+    this.deviceId = '',
+    this.headers = const {},
+    this.capabilities = const {},
+    this.whitelist = const [],
+    this.webhookUrl = '',
+    this.webhookHeaders = const {},
+  }) : api = ApiClient(
+         serverUrl,
+         deviceToken,
+         mode: mode,
+         deviceId: deviceId,
+         headers: headers,
+         capabilities: capabilities,
+         whitelist: whitelist,
+         webhookUrl: webhookUrl,
+         webhookHeaders: webhookHeaders,
+       );
 
   final String serverUrl;
   final String deviceToken;
+  final ConnectionMode mode;
+  final String deviceId;
+  final Map<String, String> headers;
+  final Set<String> capabilities;
+  final List<String> whitelist;
+  final String webhookUrl;
+  final Map<String, String> webhookHeaders;
   final SettingsStore settings;
   final DeviceInfoService deviceInfo;
   final NotificationService notifications;
@@ -64,8 +89,7 @@ class GatewayService {
       final configVersion = settings.configVersion;
       final lastPollAt = settings.lastPollAt;
       final selectedSim = _selectedSim(sims);
-
-      final heartbeat = await api.heartbeat({
+      final heartbeatPayload = {
         'appVersion': deviceInfo.appVersion,
         'serviceRunning': settings.serviceRunning,
         'isOnline': true,
@@ -76,11 +100,21 @@ class GatewayService {
         'sims': sims.map((sim) => sim.toJson()).toList(),
         'selectedSimSubscriptionId': selectedSim,
         'lastPollAt': lastPollAt == 0 ? null : lastPollAt,
-        'deviceInfo': deviceInfo.deviceInfo.isEmpty ? null : deviceInfo.deviceInfo,
+        'deviceInfo': deviceInfo.deviceInfo.isEmpty
+            ? null
+            : deviceInfo.deviceInfo,
         'configVersion': configVersion,
-      });
+      };
 
-      await settings.setConfig(heartbeat);
+      DeviceConfig? nextConfig;
+      if (api.isProviderMode) {
+        await api.checkProviderHealth();
+        await api.sendProviderHeartbeat(heartbeatPayload);
+      } else {
+        nextConfig = await api.heartbeat(heartbeatPayload);
+        await settings.setConfig(nextConfig);
+      }
+
       await settings.setPhoneNumber(phoneNumber);
       await settings.setSelectedSimSubscriptionId(selectedSim);
       await settings.setLastPollAt(DateTime.now().millisecondsSinceEpoch);
@@ -89,17 +123,21 @@ class GatewayService {
       await OutboxService.drainInbound(api: api, settings: settings);
 
       if (!(permissions['sendSms'] ?? false)) {
-        await settings.addLog('SMS permission missing; holding queued messages.');
+        await settings.addLog(
+          'SMS permission missing; holding queued messages.',
+        );
         return GatewayPollResult(
           status: GatewayPollStatus.ok,
-          config: heartbeat,
+          config: nextConfig,
           message: 'SMS permission is required to send.',
         );
       }
 
       final messages = await api.claimMessages();
       var sent = 0;
-      final telephony = isBackground ? Telephony.backgroundInstance : Telephony.instance;
+      final telephony = isBackground
+          ? Telephony.backgroundInstance
+          : Telephony.instance;
       final simId = selectedSim ?? -1;
 
       for (final message in messages) {
@@ -126,16 +164,19 @@ class GatewayService {
 
       return GatewayPollResult(
         status: GatewayPollStatus.ok,
-        config: heartbeat,
+        config: nextConfig,
         claimed: messages.length,
         sent: sent,
       );
     } on ApiException catch (error) {
       if (error.isUnauthorized) {
-        await settings.addLog('The device token was rejected. Re-pair the phone.');
+        await settings.addLog(
+          'The device token was rejected. Re-pair the phone.',
+        );
         return GatewayPollResult(
           status: GatewayPollStatus.unauthorized,
-          message: 'This device was disconnected. Re-pair it from the dashboard.',
+          message:
+              'This device was disconnected. Re-pair it from the dashboard.',
         );
       }
       await settings.addLog('Gateway sync failed: ${error.message}');
@@ -187,7 +228,8 @@ class GatewayService {
 
   int? _selectedSim(List<SimCard> sims) {
     final preferred = settings.preferredSimSubscriptionId;
-    if (preferred != null && sims.any((sim) => sim.subscriptionId == preferred)) {
+    if (preferred != null &&
+        sims.any((sim) => sim.subscriptionId == preferred)) {
       return preferred;
     }
     if (sims.isNotEmpty) return sims.first.subscriptionId;
@@ -205,7 +247,9 @@ class GatewayService {
   Future<String?> _networkType() async {
     try {
       final results = await Connectivity().checkConnectivity();
-      if (results.isEmpty || results.contains(ConnectivityResult.none)) return 'offline';
+      if (results.isEmpty || results.contains(ConnectivityResult.none)) {
+        return 'offline';
+      }
       if (results.contains(ConnectivityResult.wifi)) return 'wifi';
       if (results.contains(ConnectivityResult.mobile)) return 'mobile';
       if (results.contains(ConnectivityResult.ethernet)) return 'ethernet';

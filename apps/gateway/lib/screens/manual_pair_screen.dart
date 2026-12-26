@@ -77,9 +77,9 @@ class _ManualPairScreenState extends State<ManualPairScreen> {
             Text(
               'Use the short code shown in the dashboard. The code expires after 10 minutes.',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.textSecondary,
-                    height: 1.5,
-                  ),
+                color: AppTheme.textSecondary,
+                height: 1.5,
+              ),
             ),
             const SizedBox(height: 24),
             TextField(
@@ -89,7 +89,7 @@ class _ManualPairScreenState extends State<ManualPairScreen> {
               decoration: const InputDecoration(
                 labelText: 'Server URL',
                 hintText: 'https://your-txtflow.example',
-                helperText: 'The hosted platform URL, or your own server.',
+                helperText: 'Your self-hosted TxtFlow server URL.',
               ),
             ),
             const SizedBox(height: 16),
@@ -124,7 +124,10 @@ class _ManualPairScreenState extends State<ManualPairScreen> {
                   ? const SizedBox(
                       width: 20,
                       height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
                     )
                   : const Text('Connect this phone'),
             ),

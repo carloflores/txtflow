@@ -3,9 +3,12 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 GATEWAY="$ROOT/apps/gateway"
-WEB="$ROOT/apps/web"
-PUBLIC="$WEB/public"
+SITE="$ROOT/apps/site"
+RELEASE_FILE="$SITE/src/data/android-release.json"
+WEB_RELEASE_FILE="$ROOT/apps/web/public/releases/android.json"
 ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+APK_URL="${TXTFLOW_APK_URL:-https://gitlab.com/twoeight/txtflow/-/releases}"
+VERSION_CODE="${TXTFLOW_VERSION_CODE:-}"
 
 if [[ ! -f "$GATEWAY/android/key.properties" ]]; then
   echo "Missing $GATEWAY/android/key.properties. Create a release keystore first." >&2
@@ -14,7 +17,7 @@ fi
 
 VERSION_LINE="$(grep '^version:' "$GATEWAY/pubspec.yaml" | awk '{print $2}')"
 VERSION="${VERSION_LINE%%+*}"
-BUILD="${VERSION_LINE##*+}"
+BUILD="${VERSION_CODE:-${VERSION_LINE##*+}}"
 if [[ -z "$VERSION" || -z "$BUILD" ]]; then
   echo "Could not read version from pubspec.yaml." >&2
   exit 1
@@ -38,23 +41,25 @@ fi
 
 APKSIGNER_OUTPUT="$("$APKSIGNER" verify --print-certs "$APK")"
 CERT_SHA="$(printf '%s\n' "$APKSIGNER_OUTPUT" | grep -m1 'Signer #1 certificate SHA-256 digest:' | awk '{print $NF}')"
-APK_SHA="$(shasum -a 256 "$APK" | awk '{print $1}')"
-APK_SIZE="$(stat -f%z "$APK")"
+if command -v shasum >/dev/null 2>&1; then
+  APK_SHA="$(shasum -a 256 "$APK" | awk '{print $1}')"
+else
+  APK_SHA="$(sha256sum "$APK" | awk '{print $1}')"
+fi
+APK_SIZE="$(wc -c < "$APK" | tr -d ' ')"
 
-mkdir -p "$PUBLIC/downloads" "$PUBLIC/releases"
-DEST="$PUBLIC/downloads/txtflow-gateway-$VERSION.apk"
-cp "$APK" "$DEST"
+mkdir -p "$(dirname "$RELEASE_FILE")" "$(dirname "$WEB_RELEASE_FILE")"
 
-python3 - "$VERSION" "$BUILD" "$APK_SHA" "$APK_SIZE" "$CERT_SHA" "$PUBLIC/releases/android.json" <<'PY'
+python3 - "$VERSION" "$BUILD" "$APK_SHA" "$APK_SIZE" "$CERT_SHA" "$APK_URL" "$RELEASE_FILE" <<'PY'
 import datetime
 import json
 import sys
 
-version, build, sha, size, cert, target = sys.argv[1:]
+version, build, sha, size, cert, url, target = sys.argv[1:]
 manifest = {
     "version": version,
     "build": int(build),
-    "downloadUrl": f"/downloads/txtflow-gateway-{version}.apk",
+    "downloadUrl": url,
     "sha256": sha,
     "sizeBytes": int(size),
     "certificateSha256": cert,
@@ -74,12 +79,21 @@ with open(target, "w", encoding="utf-8") as handle:
 print(f"wrote {target}")
 PY
 
+cp "$RELEASE_FILE" "$WEB_RELEASE_FILE"
+echo "wrote $WEB_RELEASE_FILE"
+
 echo
-echo "Release built: $DEST"
+echo "Release built: $APK"
 echo "Version:       $VERSION+$BUILD"
 echo "APK SHA-256:   $APK_SHA"
 echo "Certificate:   $CERT_SHA"
 echo "Size:          $APK_SIZE bytes"
 echo
-echo "The web page reads /releases/android.json. Upload the APK to your CDN or"
-echo "object storage for production, or run the web dev server to serve it locally."
+echo "Next steps:"
+echo "  1. Upload the APK as a GitLab Release asset (do not commit it)."
+echo "  2. Set TXTFLOW_APK_URL to the asset URL and rerun this script if the"
+echo "     manifest should link directly to the APK."
+echo "  3. Commit the updated apps/site/src/data/android-release.json."
+echo
+echo "The site downloads page reads apps/site/src/data/android-release.json."
+echo "The dashboard update notice reads apps/web/public/releases/android.json."

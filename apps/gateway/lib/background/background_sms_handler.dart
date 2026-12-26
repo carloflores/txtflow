@@ -21,7 +21,17 @@ Future<void> backgroundMessageHandler(SmsMessage message) async {
     return;
   }
 
-  final api = ApiClient(credentials.serverUrl, credentials.deviceToken);
+  final api = ApiClient(
+    credentials.serverUrl,
+    credentials.deviceToken,
+    mode: credentials.mode,
+    deviceId: credentials.deviceId,
+    headers: credentials.headers,
+    capabilities: credentials.capabilities,
+    whitelist: credentials.whitelist,
+    webhookUrl: credentials.webhookUrl,
+    webhookHeaders: credentials.webhookHeaders,
+  );
   final notifications = NotificationService();
   try {
     await InboundService.handle(

@@ -1,0 +1,49 @@
+---
+import { CONTACT_EMAIL, GITLAB_ISSUES_URL, GITLAB_URL } from '../consts'
+---
+
+<footer class="marketing-footer" aria-label="Site footer">
+  <div class="marketing-footer-inner">
+    <div class="marketing-footer-brand">
+      <a class="footer-brand" href="/" aria-label="TxtFlow home">
+        <span class="site-brand-mark">
+          <img src="/logo.svg" alt="" width="20" height="20" />
+        </span>
+        <span>TxtFlow</span>
+      </a>
+      <p class="marketing-footer-copy">
+        Turn your own Android phone into an SMS gateway. Self-host the control plane,
+        keep your SIM, and send from a web dashboard or your own code.
+      </p>
+      <p class="marketing-footer-note">Open source · Self-hosted · AGPL-3.0</p>
+    </div>
+
+    <div class="marketing-footer-columns">
+      <nav class="marketing-footer-col" aria-label="Product">
+        <p>Product</p>
+        <a href="/docs/">Documentation</a>
+        <a href="/docs/self-hosting/">Self-hosting</a>
+        <a href="/docs/api/">API reference</a>
+        <a href="/download/">Android app</a>
+      </nav>
+      <nav class="marketing-footer-col" aria-label="Developers">
+        <p>Developers</p>
+        <a href="/docs/build-with-txtflow/">Integration guide</a>
+        <a href="/docs/ai-assisted-integration/">AI-assisted setup</a>
+        <a href="/docs/integration-recipes/">Recipes</a>
+        <a href="/docs/device-protocol/">Device protocol</a>
+      </nav>
+      <nav class="marketing-footer-col" aria-label="Project">
+        <p>Project</p>
+        <a href={GITLAB_URL} target="_blank" rel="noreferrer">Source code</a>
+        <a href={GITLAB_ISSUES_URL} target="_blank" rel="noreferrer">Issues</a>
+        <a href={`mailto:${CONTACT_EMAIL}`}>Contact</a>
+        <a href="/docs/license/">License</a>
+      </nav>
+    </div>
+  </div>
+  <div class="marketing-footer-bottom">
+    <span>© 2026 TxtFlow contributors · Open source under AGPL-3.0 and Apache-2.0.</span>
+    <span>Your phone. Your SIM. Your SMS API.</span>
+  </div>
+</footer>

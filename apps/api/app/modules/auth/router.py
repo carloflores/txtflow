@@ -13,6 +13,7 @@ from app.core.cookies import (
 )
 from app.core.database import get_db
 from app.core.email import send_password_reset_email, send_verification_email
+from app.core.errors import ForbiddenError
 from app.core.security import token_hash
 from app.deps import (
     client_ip,
@@ -46,6 +47,7 @@ from app.modules.auth.service import (
     get_user_by_email,
     mark_email_verified,
     normalize_email,
+    signup_open,
     update_password,
 )
 
@@ -71,6 +73,11 @@ def signup(
         limit=settings.auth_signup_limit,
         window_seconds=settings.auth_signup_window_seconds,
     )
+    if not signup_open(db):
+        raise ForbiddenError(
+            "Signup is closed on this instance.",
+            code="signup_closed",
+        )
     user, _, _ = create_account(db, payload=payload)
     raw_session = create_session(
         db,

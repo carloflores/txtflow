@@ -1,17 +1,18 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
+import { ensureInstance, instanceState } from './services/instance'
+import { ensurePlugins } from './services/pluginState'
 import { ensureSession, sessionState } from './services/session'
 import ApiKeysView from './views/ApiKeysView.vue'
 import DevicesView from './views/DevicesView.vue'
-import DocsView from './views/DocsView.vue'
-import DownloadView from './views/DownloadView.vue'
 import ForgotPasswordView from './views/ForgotPasswordView.vue'
-import LandingView from './views/LandingView.vue'
-import LegalView from './views/LegalView.vue'
 import LoginView from './views/LoginView.vue'
 import MessagesView from './views/MessagesView.vue'
 import OnboardingView from './views/OnboardingView.vue'
 import OverviewView from './views/OverviewView.vue'
+import PluginHostView from './views/PluginHostView.vue'
+import PluginsView from './views/PluginsView.vue'
+import PluginStudioView from './views/PluginStudioView.vue'
 import ResetPasswordView from './views/ResetPasswordView.vue'
 import SignupView from './views/SignupView.vue'
 import VerifyEmailView from './views/VerifyEmailView.vue'
@@ -25,12 +26,7 @@ const router = createRouter({
     return { top: 0 }
   },
   routes: [
-    { path: '/', name: 'home', component: LandingView },
-    { path: '/docs', name: 'docs', component: DocsView },
-    { path: '/docs/:slug', name: 'doc-page', component: DocsView },
-    { path: '/privacy', name: 'privacy', component: LegalView, props: { page: 'privacy' } },
-    { path: '/terms', name: 'terms', component: LegalView, props: { page: 'terms' } },
-    { path: '/download', name: 'download', component: DownloadView },
+    { path: '/', redirect: '/dashboard' },
     { path: '/login', name: 'login', component: LoginView, meta: { guestOnly: true } },
     { path: '/signup', name: 'signup', component: SignupView, meta: { guestOnly: true } },
     { path: '/verify-email', name: 'verify-email', component: VerifyEmailView },
@@ -41,12 +37,29 @@ const router = createRouter({
     { path: '/devices', name: 'devices', component: DevicesView, meta: { requiresAuth: true } },
     { path: '/messages', name: 'messages', component: MessagesView, meta: { requiresAuth: true } },
     { path: '/api-keys', name: 'api-keys', component: ApiKeysView, meta: { requiresAuth: true } },
+    { path: '/plugins', name: 'plugins', component: PluginsView, meta: { requiresAuth: true } },
+    {
+      path: '/plugins/studio/:id?',
+      name: 'plugin-studio',
+      component: PluginStudioView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/plugins/:pluginId/:page?',
+      name: 'plugin',
+      component: PluginHostView,
+      meta: { requiresAuth: true },
+    },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })
 
 router.beforeEach(async (to) => {
-  await ensureSession()
+  await Promise.all([ensureSession(), ensureInstance()])
+
+  if (to.name === 'signup' && !instanceState.signupOpen) {
+    return { name: 'login', query: { closed: '1' } }
+  }
 
   if (to.meta.requiresAuth && !sessionState.user) {
     return { name: 'login', query: { redirect: to.fullPath } }
@@ -54,6 +67,10 @@ router.beforeEach(async (to) => {
 
   if (to.meta.guestOnly && sessionState.user) {
     return { name: 'dashboard' }
+  }
+
+  if (to.meta.requiresAuth && sessionState.user) {
+    await ensurePlugins()
   }
 
   return true

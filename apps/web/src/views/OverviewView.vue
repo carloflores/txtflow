@@ -18,6 +18,7 @@ import {
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import WorkspaceShell from '../components/WorkspaceShell.vue'
+import { siteLink } from '../config'
 import UiEmpty from '../components/ui/UiEmpty.vue'
 import UiMetric from '../components/ui/UiMetric.vue'
 import UiSkeleton from '../components/ui/UiSkeleton.vue'
@@ -227,10 +228,10 @@ onBeforeUnmount(() => {
           </p>
           <div class="ui-banner-actions">
             <router-link class="ui-btn ui-btn--light" to="/onboarding">Connect a phone</router-link>
-            <router-link class="ui-btn ui-btn--ghost" style="color: #c5cede" to="/download">
+            <a class="ui-btn ui-btn--ghost" style="color: #c5cede" :href="siteLink('/download/')" target="_blank" rel="noreferrer">
               Install guide
               <ArrowRight :size="14" />
-            </router-link>
+            </a>
           </div>
           <div class="ui-banner-steps">
             <span class="ui-banner-step"><strong>1</strong> Install the app</span>

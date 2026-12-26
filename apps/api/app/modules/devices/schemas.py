@@ -72,7 +72,6 @@ class PairingCodeOut(APIModel):
     id: UUID
     code: str
     qr_payload: str
-    pairing_url: str
     expires_at: datetime
     expires_in_seconds: int
 

@@ -1,0 +1,108 @@
+---
+import { ArrowRight } from '@lucide/astro'
+
+import { GITLAB_URL } from '../consts'
+import GitLabIcon from './GitLabIcon.astro'
+
+const path = Astro.url.pathname
+const nav = [
+  {
+    label: 'Docs',
+    href: '/docs/',
+    active:
+      path.startsWith('/docs') &&
+      !path.startsWith('/docs/self-hosting') &&
+      !path.startsWith('/docs/api') &&
+      !path.startsWith('/docs/faq'),
+  },
+  { label: 'Self-hosting', href: '/docs/self-hosting/', active: path.startsWith('/docs/self-hosting') },
+  { label: 'Android app', href: '/download/', active: path.startsWith('/download') },
+  { label: 'API', href: '/docs/api/', active: path.startsWith('/docs/api') },
+  { label: 'FAQ', href: '/docs/faq/', active: path.startsWith('/docs/faq') },
+]
+---
+
+<header class="marketing-header">
+  <div class="marketing-header-inner">
+    <a class="marketing-logo" href="/" aria-label="TxtFlow home">
+      <span class="site-brand-mark">
+        <img src="/logo.svg" alt="" width="20" height="20" />
+      </span>
+      <span>TxtFlow</span>
+    </a>
+
+    <nav id="site-nav" class="marketing-nav" aria-label="Main navigation">
+      {
+        nav.map((item) => (
+          <a class:list={['marketing-nav-link', item.active && 'is-active']} href={item.href}>
+            {item.label}
+          </a>
+        ))
+      }
+    </nav>
+
+    <div class="marketing-header-actions">
+      <a class="button ghost" href={GITLAB_URL} target="_blank" rel="noreferrer">
+        <GitLabIcon />
+        GitLab
+      </a>
+      <a class="button primary" href="/docs/self-hosting/">
+        Self-host TxtFlow
+        <ArrowRight size={14} />
+      </a>
+    </div>
+
+    <button
+      class="mobile-menu-toggle"
+      type="button"
+      aria-expanded="false"
+      aria-controls="site-nav"
+      aria-label="Toggle navigation menu"
+      data-menu-toggle
+    >
+      <span class="mobile-menu-icon" data-menu-icon>
+        <span></span>
+        <span></span>
+        <span></span>
+      </span>
+    </button>
+  </div>
+</header>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]')
+  const nav = document.querySelector<HTMLElement>('#site-nav')
+  const icon = document.querySelector<HTMLElement>('[data-menu-icon]')
+  if (toggle && nav && icon) {
+    toggle.addEventListener('click', () => {
+      const open = nav.classList.toggle('is-open')
+      icon.classList.toggle('is-open', open)
+      toggle.setAttribute('aria-expanded', String(open))
+    })
+    document.addEventListener('click', (event) => {
+      const target = event.target as Node | null
+      if (!target || !nav.classList.contains('is-open')) return
+      if (nav.contains(target) || toggle.contains(target)) return
+      nav.classList.remove('is-open')
+      icon.classList.remove('is-open')
+      toggle.setAttribute('aria-expanded', 'false')
+    })
+  }
+</script>
+
+<style>
+  .marketing-header-actions svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  @media (max-width: 860px) {
+    .marketing-header-actions {
+      margin-left: auto;
+    }
+
+    .marketing-header-actions .button.ghost {
+      display: none;
+    }
+  }
+</style>

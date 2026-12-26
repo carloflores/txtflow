@@ -14,19 +14,26 @@ class PairingPayload {
     final uri = Uri.tryParse(value);
     if (uri != null && (uri.scheme == 'http' || uri.scheme == 'https')) {
       if (!isAllowedServerUri(uri)) return null;
-      // A hosted pairing link: https://host/pair/CODE
+      // A pairing link: https://host/pair/CODE
       final segments = uri.pathSegments;
       if (segments.length >= 2 && segments[0] == 'pair') {
         final server = '${uri.scheme}://${uri.authority}';
-        return PairingPayload(serverUrl: server, code: segments[1].toUpperCase());
+        return PairingPayload(
+          serverUrl: server,
+          code: segments[1].toUpperCase(),
+        );
       }
       return null;
     }
 
     if (uri != null && uri.scheme == 'txtflow' && uri.host == 'pair') {
-      final server = normalizeServer(uri.queryParameters['server']?.trim() ?? '');
+      final server = normalizeServer(
+        uri.queryParameters['server']?.trim() ?? '',
+      );
       final code = uri.queryParameters['code']?.trim() ?? '';
-      if (server.isEmpty || code.isEmpty || validateServer(server) != null) return null;
+      if (server.isEmpty || code.isEmpty || validateServer(server) != null) {
+        return null;
+      }
       return PairingPayload(serverUrl: server, code: code.toUpperCase());
     }
 
@@ -48,7 +55,10 @@ class PairingPayload {
     if (uri.scheme != 'http') return false;
     if (!kDebugMode) return false;
     final host = uri.host.toLowerCase();
-    return host == 'localhost' || host == '127.0.0.1' || host == '::1' || host == '10.0.2.2';
+    return host == 'localhost' ||
+        host == '127.0.0.1' ||
+        host == '::1' ||
+        host == '10.0.2.2';
   }
 
   static bool isAllowedServerUrl(String value) {

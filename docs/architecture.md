@@ -16,15 +16,15 @@ Android gateway (Flutter)
    ▼
 FastAPI control plane ─────── Web dashboard (Vue, responsive/PWA)
    │                              │
-   ├── Postgres (users, workspaces, devices, messages, contacts, usage)
+   ├── Postgres (users, workspaces, devices, messages, contacts, plugins, usage)
    ├── Redis (rate limits, queues, cache)          [planned]
    ├── Worker (webhooks, schedules, cleanup, FCM)  [planned]
    ├── S3/R2 (documents)                            [planned]
    └── Public API v1 ─────── Developer apps, curl, SDKs
 ```
 
-The system is a **modular monolith plus one worker**, not microservices. The same
-codebase can run as a free hosted service or a self-hosted instance.
+The system is a **modular monolith plus one worker**, not microservices. Every
+instance is self-hosted from the same open-source codebase.
 
 ## Roles
 
@@ -33,6 +33,25 @@ codebase can run as a free hosted service or a self-hosted instance.
 - **Android gateway:** thin runtime. Pairs once, fetches configuration, sends and
   receives SMS, reports status, uploads diagnostics. No per-user configuration.
 - **API:** shared domain logic for the web, the gateway, and public developers.
+- **Plugins:** sandboxed extensions for the web. The first official plugin is
+  Contacts & Groups; see [`plugins.md`](plugins.md).
+
+## Plugins
+
+Plugins are installed per instance and store records per workspace. A plugin is a
+JSON manifest plus text files (HTML, JS, CSS). The dashboard embeds the entry file
+in an iframe with `sandbox="allow-scripts allow-forms"`; the iframe has an opaque
+origin and talks to the host only through the `postMessage` SDK. The API exposes a
+generic, manifest-validated record store and a small allow-list of actions.
+Messaging and device access require explicit permissions, checked again
+server-side.
+
+The store, import/export, and in-browser studio live in the dashboard. See
+[`plugins.md`](plugins.md) for the manifest, SDK, limits, and security model.
+
+Core Messages reads a plugin's optional `contactDirectory` capability to label
+conversation threads and power composer autocomplete. It is a read-only capability
+for the active workspace; other plugins still cannot read that collection.
 
 ## Why one binary works for every user
 
@@ -97,12 +116,16 @@ At-most-once dispatch, at-least-once reporting:
 
 ## Deployment
 
-Development uses Postgres 16 in Docker and a local API process. Production will
-run the API and a worker as separate containers with managed Postgres, Redis, and
-object storage. The self-hosted bundle will be a Docker Compose stack with Caddy.
+Development uses Postgres 16 in Docker and a local API process. The supported
+production shape is `deploy/selfhost/`: Docker Compose with Postgres, the API,
+Nginx serving the dashboard, and Caddy for automatic TLS. Migrations run when the
+API container starts.
+
+The public site is a separate static Astro build in `apps/site` deployed to Vercel.
+It does not share a process or database with the control plane.
 
 ## Open source
 
-The platform server is AGPL-3.0; the gateway and contracts are Apache-2.0; docs are
-CC BY 4.0. This keeps the hosted service open while making the Android app easy to
-inspect and reuse.
+The platform server, dashboard, and deployment assets are AGPL-3.0; the gateway and
+contracts are Apache-2.0; docs and site content are CC BY 4.0. The AGPL keeps
+network-service modifications open while leaving self-hosting unrestricted.

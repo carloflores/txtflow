@@ -1,0 +1,94 @@
+name: txtflow
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: txtflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: txtflow
+    volumes:
+      - txtflow_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U txtflow -d txtflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ../../apps/api
+    environment:
+      ENVIRONMENT: production
+      APP_NAME: TxtFlow API
+      APP_SECRET: ${APP_SECRET:?Set APP_SECRET in .env}
+      DATABASE_URL: postgresql+psycopg://txtflow:${POSTGRES_PASSWORD}@db:5432/txtflow
+      PUBLIC_BASE_URL: https://${TXTFLOW_DOMAIN:?Set TXTFLOW_DOMAIN in .env}
+      WEB_BASE_URL: https://${TXTFLOW_DOMAIN}
+      SECURE_COOKIES: "true"
+      ENABLE_API_DOCS: ${ENABLE_API_DOCS:-false}
+      TRUSTED_HOSTS: ${TXTFLOW_DOMAIN}
+      CORS_ORIGINS: ""
+      TRUST_PROXY_HEADERS: "true"
+      TRUSTED_PROXY_HOPS: "1"
+      EMAIL_BACKEND: ${EMAIL_BACKEND:-console}
+      ALLOW_CONSOLE_EMAIL: ${ALLOW_CONSOLE_EMAIL:-true}
+      EMAIL_FROM: ${EMAIL_FROM:-TxtFlow <hello@carlodflores.me>}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      SIGNUP_MODE: ${SIGNUP_MODE:-first_user}
+      MAX_REQUEST_BODY_BYTES: "65536"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import os
+          import urllib.request
+          host = os.environ.get("TRUSTED_HOSTS", "localhost").split(",")[0].strip()
+          req = urllib.request.Request(
+              "http://127.0.0.1:8000/health-check", headers={"Host": host}
+          )
+          urllib.request.urlopen(req, timeout=3)
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ../../apps/web
+      args:
+        VITE_SITE_URL: ${SITE_URL:-https://txtflow.carlodflores.me}
+    depends_on:
+      api:
+        condition: service_healthy
+    expose:
+      - "80"
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    depends_on:
+      - web
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      TXTFLOW_DOMAIN: ${TXTFLOW_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  txtflow_pgdata:
+  caddy_data:
+  caddy_config:

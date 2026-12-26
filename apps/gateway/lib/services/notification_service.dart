@@ -1,12 +1,15 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 class NotificationService {
-  final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _plugin =
+      FlutterLocalNotificationsPlugin();
   bool _initialized = false;
 
   Future<void> init() async {
     if (_initialized) return;
-    const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const androidSettings = AndroidInitializationSettings(
+      '@mipmap/ic_launcher',
+    );
     const settings = InitializationSettings(android: androidSettings);
     await _plugin.initialize(settings);
 
@@ -19,7 +22,9 @@ class NotificationService {
       enableVibration: true,
     );
     await _plugin
-        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >()
         ?.createNotificationChannel(incomingChannel);
 
     _initialized = true;
@@ -33,7 +38,8 @@ class NotificationService {
       android: AndroidNotificationDetails(
         'txtflow_incoming',
         'Incoming SMS',
-        channelDescription: 'Alerts for messages received by the TxtFlow gateway',
+        channelDescription:
+            'Alerts for messages received by the TxtFlow gateway',
         importance: Importance.high,
         priority: Priority.high,
         category: AndroidNotificationCategory.message,

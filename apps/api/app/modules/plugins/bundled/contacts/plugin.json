@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "id": "contacts",
+  "name": "Contacts & Groups",
+  "version": "1.2.0",
+  "description": "A workspace address book with groups, CSV import and export, and SMS to one contact or a whole group.",
+  "author": "TxtFlow",
+  "icon": "users",
+  "homepage": "https://txtflow.carlodflores.me",
+  "permissions": ["messages:send", "devices:read"],
+  "collections": [
+    {
+      "name": "contacts",
+      "label": "Contacts",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Name",
+          "type": "text",
+          "required": true,
+          "searchable": true,
+          "maxLength": 120
+        },
+        {
+          "key": "phoneNumber",
+          "label": "Phone number",
+          "type": "phone",
+          "required": true,
+          "searchable": true,
+          "unique": true
+        },
+        {
+          "key": "email",
+          "label": "Email",
+          "type": "email",
+          "searchable": true
+        },
+        {
+          "key": "company",
+          "label": "Company",
+          "type": "text",
+          "searchable": true,
+          "maxLength": 120
+        },
+        {
+          "key": "appointmentDate",
+          "label": "Appointment date",
+          "type": "date",
+          "searchable": true
+        },
+        {
+          "key": "appointmentTime",
+          "label": "Appointment time",
+          "type": "text",
+          "maxLength": 40
+        },
+        {
+          "key": "doctorName",
+          "label": "Doctor / provider",
+          "type": "text",
+          "searchable": true,
+          "maxLength": 120
+        },
+        {
+          "key": "notes",
+          "label": "Notes",
+          "type": "longtext",
+          "maxLength": 2000
+        }
+      ]
+    },
+    {
+      "name": "groups",
+      "label": "Groups",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Group name",
+          "type": "text",
+          "required": true,
+          "searchable": true,
+          "unique": true,
+          "maxLength": 80
+        },
+        {
+          "key": "description",
+          "label": "Description",
+          "type": "longtext",
+          "maxLength": 500
+        }
+      ]
+    },
+    {
+      "name": "memberships",
+      "label": "Group members",
+      "fields": [
+        {
+          "key": "groupId",
+          "label": "Group",
+          "type": "text",
+          "required": true
+        },
+        {
+          "key": "contactId",
+          "label": "Contact",
+          "type": "text",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "contactDirectory": {
+    "collection": "contacts",
+    "nameField": "name",
+    "phoneField": "phoneNumber"
+  },
+  "navigation": [
+    { "label": "Contacts", "icon": "users", "page": "contacts" },
+    { "label": "Groups", "icon": "folder", "page": "groups" }
+  ],
+  "ui": { "entry": "ui/index.html" }
+}

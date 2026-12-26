@@ -12,8 +12,10 @@ void main() {
       expect(payload.code, 'ABCD-EFGH');
     });
 
-    test('parses a hosted pairing link', () {
-      final payload = PairingPayload.parse('https://txtflow.example/pair/ABCD-EFGH');
+    test('parses a pairing link', () {
+      final payload = PairingPayload.parse(
+        'https://txtflow.example/pair/ABCD-EFGH',
+      );
       expect(payload, isNotNull);
       expect(payload!.serverUrl, 'https://txtflow.example');
       expect(payload.code, 'ABCD-EFGH');
@@ -25,14 +27,23 @@ void main() {
     });
 
     test('normalizes a server URL', () {
-      expect(PairingPayload.normalizeServer('example.com/'), 'https://example.com');
+      expect(
+        PairingPayload.normalizeServer('example.com/'),
+        'https://example.com',
+      );
       expect(PairingPayload.validateServer('http://10.0.2.2:8000'), isNull);
     });
 
     test('rejects insecure or credential-bearing servers', () {
-      expect(PairingPayload.validateServer('http://api.example.com'), isNotNull);
+      expect(
+        PairingPayload.validateServer('http://api.example.com'),
+        isNotNull,
+      );
       expect(PairingPayload.validateServer('ftp://api.example.com'), isNotNull);
-      expect(PairingPayload.validateServer('https://user:pass@api.example.com'), isNotNull);
+      expect(
+        PairingPayload.validateServer('https://user:pass@api.example.com'),
+        isNotNull,
+      );
       expect(
         PairingPayload.parse(
           'txtflow://pair?server=http%3A%2F%2Fapi.example.com&code=ABCD-EFGH',

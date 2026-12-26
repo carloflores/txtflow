@@ -46,6 +46,18 @@ def get_user_by_email(db: Session, *, email: str) -> User | None:
     return db.scalar(select(User).where(User.email == normalize_email(email)))
 
 
+def has_users(db: Session) -> bool:
+    return db.scalar(select(User.id).limit(1)) is not None
+
+
+def signup_open(db: Session) -> bool:
+    if settings.signup_mode == "open":
+        return True
+    if settings.signup_mode == "closed":
+        return False
+    return not has_users(db)
+
+
 def create_account(db: Session, *, payload: SignupRequest) -> tuple[User, Workspace, Membership]:
     email = normalize_email(payload.email)
     if get_user_by_email(db, email=email) is not None:

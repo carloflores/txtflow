@@ -47,14 +47,29 @@ class GatewayScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _AboutLine('Version', provider.appVersion),
+            _AboutLine(
+              'Mode',
+              provider.isProviderConnection
+                  ? 'Provider connection'
+                  : 'TxtFlow platform',
+            ),
             _AboutLine('Device', provider.deviceName),
             _AboutLine('Server', provider.serverHost ?? 'Not paired'),
-            _AboutLine('Device ID', provider.credentials?.deviceId ?? 'Not paired'),
+            _AboutLine(
+              'Device ID',
+              provider.credentials?.deviceId ?? 'Not paired',
+            ),
             const SizedBox(height: 12),
-            const Text(
-              'Apache-2.0. The gateway pairs once, syncs configuration from the server, '
-              'and sends SMS through your own SIM.',
-              style: TextStyle(color: AppTheme.textSecondary, height: 1.4),
+            Text(
+              provider.isProviderConnection
+                  ? 'Apache-2.0. The gateway is paired with an external provider and '
+                        'sends SMS through your own SIM.'
+                  : 'Apache-2.0. The gateway pairs once, syncs configuration from the server, '
+                        'and sends SMS through your own SIM.',
+              style: const TextStyle(
+                color: AppTheme.textSecondary,
+                height: 1.4,
+              ),
             ),
           ],
         ),
@@ -76,7 +91,8 @@ class GatewayScreen extends StatelessWidget {
     final phoneGranted = provider.permissions['phoneState'] ?? false;
     final notificationsGranted = provider.permissions['notifications'] ?? false;
     final batteryGranted = provider.permissions['batteryOptimization'] ?? false;
-    final polling = config?.pollingIntervalMinutes ?? AppConstants.minimumBackgroundMinutes;
+    final polling =
+        config?.pollingIntervalMinutes ?? AppConstants.minimumBackgroundMinutes;
     final logs = provider.logs.take(5).toList();
 
     return Scaffold(
@@ -87,15 +103,15 @@ class GatewayScreen extends StatelessWidget {
             onSelected: (value) {
               switch (value) {
                 case 'logs':
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const LogsScreen()),
-                  );
+                  Navigator.of(
+                    context,
+                  ).push(MaterialPageRoute(builder: (_) => const LogsScreen()));
                   break;
                 case 'dashboard':
-                  provider.openDashboard();
+                  if (!provider.isProviderConnection) provider.openDashboard();
                   break;
                 case 'docs':
-                  provider.openDocs();
+                  if (!provider.isProviderConnection) provider.openDocs();
                   break;
                 case 'settings':
                   provider.openAppSettings();
@@ -108,14 +124,25 @@ class GatewayScreen extends StatelessWidget {
                   break;
               }
             },
-            itemBuilder: (context) => const [
-              PopupMenuItem(value: 'logs', child: Text('Activity logs')),
-              PopupMenuItem(value: 'dashboard', child: Text('Open dashboard')),
-              PopupMenuItem(value: 'docs', child: Text('Documentation')),
-              PopupMenuItem(value: 'settings', child: Text('Android app settings')),
-              PopupMenuItem(value: 'about', child: Text('About')),
-              PopupMenuDivider(),
-              PopupMenuItem(value: 'unpair', child: Text('Unpair this phone')),
+            itemBuilder: (context) => [
+              const PopupMenuItem(value: 'logs', child: Text('Activity logs')),
+              if (!provider.isProviderConnection) ...const [
+                PopupMenuItem(
+                  value: 'dashboard',
+                  child: Text('Open dashboard'),
+                ),
+                PopupMenuItem(value: 'docs', child: Text('Documentation')),
+              ],
+              const PopupMenuItem(
+                value: 'settings',
+                child: Text('Android app settings'),
+              ),
+              const PopupMenuItem(value: 'about', child: Text('About')),
+              const PopupMenuDivider(),
+              const PopupMenuItem(
+                value: 'unpair',
+                child: Text('Unpair this phone'),
+              ),
             ],
           ),
         ],
@@ -141,20 +168,23 @@ class GatewayScreen extends StatelessWidget {
                   children: [
                     const _SectionTitle(
                       title: 'Permissions',
-                      subtitle: 'Everything the gateway needs to stay reliable.',
+                      subtitle:
+                          'Everything the gateway needs to stay reliable.',
                     ),
                     const SizedBox(height: 8),
                     PermissionRow(
                       icon: Icons.sms_rounded,
                       title: 'SMS send and receive',
-                      subtitle: 'No default-SMS role. Your normal messaging app stays in place.',
+                      subtitle:
+                          'No default-SMS role. Your normal messaging app stays in place.',
                       granted: smsGranted,
                       onGrant: () => provider.requestPermission('sms'),
                     ),
                     PermissionRow(
                       icon: Icons.sim_card_rounded,
                       title: 'Phone and SIM access',
-                      subtitle: 'Read the SIM list and the phone number for the sender.',
+                      subtitle:
+                          'Read the SIM list and the phone number for the sender.',
                       granted: phoneGranted,
                       onGrant: () => provider.requestPermission('phone'),
                     ),
@@ -163,12 +193,14 @@ class GatewayScreen extends StatelessWidget {
                       title: 'Notifications',
                       subtitle: 'Show an alert for each incoming SMS.',
                       granted: notificationsGranted,
-                      onGrant: () => provider.requestPermission('notifications'),
+                      onGrant: () =>
+                          provider.requestPermission('notifications'),
                     ),
                     PermissionRow(
                       icon: Icons.battery_saver_rounded,
                       title: 'Background reliability',
-                      subtitle: 'Exempt TxtFlow from battery restrictions so background checks are not delayed.',
+                      subtitle:
+                          'Exempt TxtFlow from battery restrictions so background checks are not delayed.',
                       granted: batteryGranted,
                       onGrant: () => provider.requestPermission('battery'),
                       grantLabel: 'Open',
@@ -179,7 +211,9 @@ class GatewayScreen extends StatelessWidget {
                       value: provider.notificationsEnabled,
                       onChanged: provider.setNotificationsEnabled,
                       title: const Text('Incoming SMS alerts'),
-                      subtitle: const Text('Only affects notifications on this phone.'),
+                      subtitle: const Text(
+                        'Only affects notifications on this phone.',
+                      ),
                     ),
                   ],
                 ),
@@ -204,7 +238,9 @@ class GatewayScreen extends StatelessWidget {
                         ),
                         TextButton(
                           onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => const LogsScreen()),
+                            MaterialPageRoute(
+                              builder: (_) => const LogsScreen(),
+                            ),
                           ),
                           child: const Text('View all'),
                         ),
@@ -240,7 +276,10 @@ class GatewayScreen extends StatelessWidget {
             Center(
               child: Text(
                 'TxtFlow Gateway ${provider.appVersion}',
-                style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+                style: const TextStyle(
+                  color: AppTheme.textSecondary,
+                  fontSize: 12,
+                ),
               ),
             ),
           ],
@@ -273,7 +312,10 @@ class _ConnectionCard extends StatelessWidget {
                     children: [
                       Text(
                         provider.deviceName,
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       Text(
                         provider.credentials?.workspaceName ?? 'Connected',
@@ -283,7 +325,10 @@ class _ConnectionCard extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFE8F7EE),
                     borderRadius: BorderRadius.circular(999),
@@ -302,12 +347,19 @@ class _ConnectionCard extends StatelessWidget {
             const SizedBox(height: 14),
             Row(
               children: [
-                const Icon(Icons.dns_outlined, size: 16, color: AppTheme.textSecondary),
+                const Icon(
+                  Icons.dns_outlined,
+                  size: 16,
+                  color: AppTheme.textSecondary,
+                ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     provider.serverHost ?? 'Unknown server',
-                    style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+                    style: const TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
                 TextButton(
@@ -364,14 +416,20 @@ class _ServiceCard extends StatelessWidget {
                     children: [
                       Text(
                         lastCheckedLabel,
-                        style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+                        style: const TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 13,
+                        ),
                       ),
                       if (provider.lastCheckMessage != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 2),
                           child: Text(
                             provider.lastCheckMessage!,
-                            style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+                            style: const TextStyle(
+                              color: AppTheme.textSecondary,
+                              fontSize: 12,
+                            ),
                           ),
                         ),
                     ],
@@ -432,7 +490,8 @@ class _SimCard extends StatelessWidget {
               )
             else
               ...provider.sims.map((sim) {
-                final selected = preferred != null && sim.subscriptionId == preferred;
+                final selected =
+                    preferred != null && sim.subscriptionId == preferred;
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.sim_card_outlined),
@@ -440,17 +499,26 @@ class _SimCard extends StatelessWidget {
                   subtitle: Text(
                     sim.phoneNumber.isNotEmpty
                         ? sim.phoneNumber
-                        : (sim.carrierName.isNotEmpty ? sim.carrierName : 'Carrier unknown'),
+                        : (sim.carrierName.isNotEmpty
+                              ? sim.carrierName
+                              : 'Carrier unknown'),
                   ),
                   trailing: selected
                       ? const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.check_circle_rounded, size: 18, color: AppTheme.success),
+                            Icon(
+                              Icons.check_circle_rounded,
+                              size: 18,
+                              color: AppTheme.success,
+                            ),
                             SizedBox(width: 4),
                             Text(
                               'Preferred',
-                              style: TextStyle(color: AppTheme.success, fontSize: 12),
+                              style: TextStyle(
+                                color: AppTheme.success,
+                                fontSize: 12,
+                              ),
                             ),
                           ],
                         )
@@ -489,7 +557,11 @@ class _SectionTitle extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           subtitle,
-          style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12, height: 1.4),
+          style: const TextStyle(
+            color: AppTheme.textSecondary,
+            fontSize: 12,
+            height: 1.4,
+          ),
         ),
       ],
     );
@@ -513,7 +585,11 @@ class _ErrorBanner extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_outline_rounded, color: AppTheme.danger, size: 20),
+          const Icon(
+            Icons.error_outline_rounded,
+            color: AppTheme.danger,
+            size: 20,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -559,7 +635,10 @@ class _AboutLine extends StatelessWidget {
             width: 80,
             child: Text(
               label,
-              style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+              style: const TextStyle(
+                color: AppTheme.textSecondary,
+                fontSize: 13,
+              ),
             ),
           ),
           Expanded(

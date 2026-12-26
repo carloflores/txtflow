@@ -35,7 +35,6 @@ export type PairingCode = {
   id: string
   code: string
   qrPayload: string
-  pairingUrl: string
   expiresAt: string
   expiresInSeconds: number
 }

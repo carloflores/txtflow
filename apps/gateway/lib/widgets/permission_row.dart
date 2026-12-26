@@ -31,7 +31,9 @@ class PermissionRow extends StatelessWidget {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: granted ? const Color(0xFFE8F7EE) : const Color(0xFFFFF4DC),
+              color: granted
+                  ? const Color(0xFFE8F7EE)
+                  : const Color(0xFFFFF4DC),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
@@ -45,7 +47,10 @@ class PermissionRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(
+                  title,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
@@ -65,17 +70,21 @@ class PermissionRow extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.check_circle_rounded, size: 18, color: AppTheme.success),
+                  Icon(
+                    Icons.check_circle_rounded,
+                    size: 18,
+                    color: AppTheme.success,
+                  ),
                   SizedBox(width: 4),
-                  Text('Ready', style: TextStyle(color: AppTheme.success, fontSize: 12)),
+                  Text(
+                    'Ready',
+                    style: TextStyle(color: AppTheme.success, fontSize: 12),
+                  ),
                 ],
               ),
             )
           else
-            TextButton(
-              onPressed: onGrant,
-              child: Text(grantLabel),
-            ),
+            TextButton(onPressed: onGrant, child: Text(grantLabel)),
         ],
       ),
     );

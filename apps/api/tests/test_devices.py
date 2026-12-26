@@ -65,7 +65,6 @@ def test_pairing_code_requires_csrf_and_returns_qr(client: TestClient) -> None:
     data = response.json()
     assert re.fullmatch(r"[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}", data["code"])
     assert data["qrPayload"].startswith("txtflow://pair?")
-    assert data["pairingUrl"].endswith(data["code"])
     assert data["expiresInSeconds"] > 0
 
 

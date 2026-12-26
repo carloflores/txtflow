@@ -1,0 +1,58 @@
+import type { Component } from 'vue'
+import {
+  BookUser,
+  Boxes,
+  CalendarDays,
+  Contact,
+  FileText,
+  Folder,
+  Image,
+  Inbox,
+  ListChecks,
+  MessagesSquare,
+  Notebook,
+  Puzzle,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  SquareKanban,
+  Store,
+  Tags,
+  UserRound,
+  Users,
+  Wrench,
+} from '@lucide/vue'
+
+const icons: Record<string, Component> = {
+  book: BookUser,
+  boxes: Boxes,
+  calendar: CalendarDays,
+  contact: Contact,
+  contacts: Users,
+  'file-text': FileText,
+  folder: Folder,
+  groups: Folder,
+  image: Image,
+  inbox: Inbox,
+  list: ListChecks,
+  message: MessagesSquare,
+  messages: MessagesSquare,
+  note: Notebook,
+  notes: Notebook,
+  puzzle: Puzzle,
+  settings: Settings,
+  shield: ShieldCheck,
+  sparkles: Sparkles,
+  store: Store,
+  tag: Tags,
+  tags: Tags,
+  user: UserRound,
+  users: Users,
+  wrench: Wrench,
+  kanban: SquareKanban,
+  chart: SquareKanban,
+}
+
+export function pluginIcon(name: string | null | undefined): Component {
+  return icons[(name || '').toLowerCase()] || Puzzle
+}

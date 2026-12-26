@@ -217,3 +217,40 @@ def test_api_responses_have_security_headers(client: TestClient) -> None:
     assert response.headers["x-frame-options"] == "DENY"
     assert response.headers["cache-control"] == "no-store"
     assert "frame-ancestors 'none'" in response.headers["content-security-policy"]
+
+
+def test_instance_reports_signup_state(client: TestClient, monkeypatch) -> None:
+    monkeypatch.setattr(settings, "signup_mode", "first_user")
+
+    before = client.get("/api/instance")
+    assert before.status_code == 200
+    assert before.json()["signupOpen"] is True
+
+    signup(client)
+
+    after = client.get("/api/instance")
+    assert after.status_code == 200
+    assert after.json()["signupOpen"] is False
+
+
+def test_first_user_signup_closes_public_signup(client: TestClient, monkeypatch) -> None:
+    monkeypatch.setattr(settings, "signup_mode", "first_user")
+    signup(client, email="owner@example.com")
+
+    response = client.post(
+        "/api/auth/signup",
+        json={"name": "Second User", "email": "second@example.com", "password": "password456"},
+    )
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "signup_closed"
+
+
+def test_closed_signup_rejects_everyone(client: TestClient, monkeypatch) -> None:
+    monkeypatch.setattr(settings, "signup_mode", "closed")
+
+    response = client.post(
+        "/api/auth/signup",
+        json={"name": "First User", "email": "first@example.com", "password": "password123"},
+    )
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "signup_closed"

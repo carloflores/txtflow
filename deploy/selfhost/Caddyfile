@@ -1,0 +1,14 @@
+{
+	email {$ACME_EMAIL}
+}
+
+{$TXTFLOW_DOMAIN} {
+	encode zstd gzip
+
+	reverse_proxy web:80
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+}

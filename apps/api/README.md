@@ -1,6 +1,7 @@
 # TxtFlow API
 
-FastAPI control plane for the TxtFlow platform.
+FastAPI control plane for the TxtFlow platform. Production self-hosting lives in
+`deploy/selfhost/`.
 
 ## Local development
 
@@ -24,6 +25,10 @@ app/
   modules/
     auth/        users, sessions, email verification, password reset
     workspaces/  workspaces and memberships
+    devices/     pairing, device tokens, heartbeat, config
+    messages/    outbound queue, claims, statuses, inbound, public API
+    api_keys/    workspace keys and scopes
+    plugins/     manifests, sandbox assets, record store, SDK actions
   main.py        application factory and health endpoints
 migrations/      Alembic revisions
 tests/           API tests
@@ -35,6 +40,7 @@ tests/           API tests
 POST   /api/auth/signup, /login, /logout, /verify-email,
        /resend-verification, /forgot-password, /reset-password
 GET    /api/auth/me
+GET    /api/instance
 GET    /api/workspace, /api/workspaces
 PATCH  /api/workspace
 POST   /api/workspaces
@@ -50,10 +56,30 @@ POST   /device/v1/messages/{id}/status
 POST   /device/v1/inbound
 POST   /api/messages
 GET    /api/messages, /api/messages/{id}
+GET    /api/messages/threads, /api/messages/threads/{phoneNumber}
+GET    /api/messages/contact-directory
 POST   /api/messages/{id}/retry
 POST   /api/api-keys
 GET    /api/api-keys
 DELETE /api/api-keys/{id}
+GET    /api/plugins, /api/plugins/store, /api/plugins/navigation
+POST   /api/plugins, /api/plugins/import, /api/plugins/install,
+       /api/plugins/{id}/update
+GET    /api/plugins/{id}, /api/plugins/{id}/bundle
+PUT    /api/plugins/{id}/bundle
+PATCH  /api/plugins/{id}
+DELETE /api/plugins/{id}
+GET    /api/plugins/{id}/records/{collection}
+POST   /api/plugins/{id}/records/{collection}
+POST   /api/plugins/{id}/records/{collection}/bulk
+POST   /api/plugins/{id}/records/{collection}/bulk-delete
+GET    /api/plugins/{id}/records/{collection}/{recordId}
+PATCH  /api/plugins/{id}/records/{collection}/{recordId}
+DELETE /api/plugins/{id}/records/{collection}/{recordId}
+POST   /api/plugins/{id}/actions/send-message
+GET    /api/plugins/{id}/actions/devices
+GET    /api/plugins/{id}/assets/{path}
+GET    /api/plugins/runtime/sdk.js
 POST   /v1/messages
 GET    /v1/messages/{id}
 ```
@@ -65,6 +91,10 @@ GET    /v1/messages/{id}
   SHA-256 hashes.
 - Web sessions use an HTTP-only cookie plus a double-submit CSRF cookie.
 - Device and API-key requests use `Authorization: Bearer ...`.
+- `SIGNUP_MODE` controls public signup: `open`, `first_user` (default), or `closed`.
+  The first account bootstraps an instance; public signup closes afterward.
+- `ALLOW_CONSOLE_EMAIL=true` permits the console email backend in production.
+  Links are printed to logs, so use it only with access-controlled logs.
 - Domain errors are raised as `AppError` subclasses and rendered as JSON.
 - Outbound delivery is at-most-once: a claim has a lease; an expired lease becomes
   `failed/lease_expired` and is never silently re-sent.
@@ -80,10 +110,13 @@ GET    /v1/messages/{id}
   CORS origins must be explicit and HTTPS in production.
 - Validation errors return field names and safe messages, never the submitted
   password or other input values.
-- Request bodies over `MAX_REQUEST_BODY_BYTES` are rejected. Reverse proxies
-  should enforce the same limit.
-- API responses are `no-store` and carry CSP, frame-denial, nosniff, no-referrer,
-  and related headers.
+- Request bodies over `MAX_REQUEST_BODY_BYTES` are rejected. Plugin endpoints use
+  `MAX_PLUGIN_REQUEST_BYTES` (2 MB by default) with separate bundle and file caps.
+  Reverse proxies should enforce the same limits.
+- API responses are `no-store` and carry CSP, frame-denial for normal endpoints,
+  nosniff, no-referrer, and related headers. Plugin assets are the exception: they
+  are served with a sandbox CSP and `X-Frame-Options: SAMEORIGIN` so the dashboard
+  can embed them. See [`docs/plugins.md`](../../docs/plugins.md).
 - Login, signup, password reset, web sends, workspace creation, API key creation,
   and pairing-code creation are rate limited. Use Redis before scaling to multiple
   workers.

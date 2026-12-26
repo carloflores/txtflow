@@ -13,6 +13,7 @@ import {
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import WorkspaceShell from '../components/WorkspaceShell.vue'
+import { siteLink } from '../config'
 import UiEmpty from '../components/ui/UiEmpty.vue'
 import UiMetric from '../components/ui/UiMetric.vue'
 import UiModal from '../components/ui/UiModal.vue'
@@ -238,7 +239,7 @@ onBeforeUnmount(() => {
           <template #icon><Smartphone :size="23" /></template>
           <template #actions>
             <router-link class="ui-btn ui-btn--primary" to="/onboarding">Connect a phone</router-link>
-            <router-link class="ui-btn ui-btn--secondary" to="/download">Install guide</router-link>
+            <a class="ui-btn ui-btn--secondary" :href="siteLink('/download/')" target="_blank" rel="noreferrer">Install guide</a>
           </template>
         </UiEmpty>
       </div>
@@ -312,7 +313,7 @@ onBeforeUnmount(() => {
           <div v-if="isOutdated(device)" class="ui-notice ui-notice--info" style="padding: 9px 11px">
             <CircleAlert :size="15" />
             <span>App version {{ latestVersion }} is available.</span>
-            <router-link class="ui-link" to="/download">Update</router-link>
+            <a class="ui-link" :href="siteLink('/download/')" target="_blank" rel="noreferrer">Update</a>
           </div>
           <div
             v-else-if="device.permissions && Object.values(device.permissions).some((value) => !value)"

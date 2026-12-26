@@ -96,6 +96,30 @@ class MessageListOut(APIModel):
     messages: list[MessageOut]
 
 
+class ThreadLastMessageOut(APIModel):
+    id: UUID
+    direction: str
+    status: str
+    body: str
+    occurred_at: datetime
+
+
+class MessageThreadOut(APIModel):
+    phone_number: str
+    contact_id: UUID | None = None
+    contact_name: str | None = None
+    message_count: int
+    last_inbound_at: datetime | None = None
+    last_outbound_at: datetime | None = None
+    last_message: ThreadLastMessageOut
+
+
+class ContactDirectoryEntryOut(APIModel):
+    id: UUID
+    name: str
+    phone_number: str
+
+
 def _bounded_metadata(value: dict[str, Any] | None) -> dict[str, Any] | None:
     if value is None:
         return None

@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://txtflow.carlodflores.me/schemas/txtflow-connect-v1.schema.json",
+  "title": "TxtFlow provider connection protocol v1",
+  "description": "Pairing exchange request and connection manifest returned by a provider-hosted TxtFlow Gateway integration.",
+  "$defs": {
+    "headers": {
+      "type": "object",
+      "maxProperties": 20,
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4096
+      },
+      "propertyNames": {
+        "pattern": "^[A-Za-z0-9-]{1,64}$"
+      },
+      "description": "Auth headers. Host, Content-Type, Content-Length, Connection, Transfer-Encoding, User-Agent, X-Device-Id, and X-TxtFlow-Event are reserved and rejected."
+    },
+    "httpsUrl": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://",
+      "description": "HTTPS URL without userinfo, query string, or fragment."
+    },
+    "pairRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["protocolVersion", "code", "device"],
+      "properties": {
+        "protocolVersion": { "const": 1 },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^\\S+$"
+        },
+        "device": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "name", "platform", "appVersion"],
+          "properties": {
+            "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+            "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "platform": { "const": "android" },
+            "appVersion": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "manufacturer": { "type": "string" },
+            "model": { "type": "string" },
+            "androidVersion": { "type": "string" }
+          }
+        }
+      }
+    },
+    "manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["protocolVersion", "connectionId", "provider", "gateway"],
+      "properties": {
+        "protocolVersion": { "const": 1 },
+        "connectionId": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "provider": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "name"],
+          "properties": {
+            "id": { "type": "string", "minLength": 1, "maxLength": 100 },
+            "name": { "type": "string", "minLength": 1, "maxLength": 100 }
+          }
+        },
+        "gateway": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url"],
+          "properties": {
+            "url": { "$ref": "#/$defs/httpsUrl" },
+            "headers": { "$ref": "#/$defs/headers" }
+          }
+        },
+        "webhook": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url"],
+          "properties": {
+            "url": { "$ref": "#/$defs/httpsUrl" },
+            "headers": { "$ref": "#/$defs/headers" }
+          }
+        },
+        "settings": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "pollingIntervalMinutes": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 1440
+            },
+            "whitelist": {
+              "type": "array",
+              "items": { "type": "string" },
+              "maxItems": 1000
+            }
+          }
+        },
+        "capabilities": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Supported optional APIs: healthCheck, heartbeat. Unknown values are ignored by the App."
+        }
+      }
+    }
+  },
+  "oneOf": [
+    { "$ref": "#/$defs/pairRequest" },
+    { "$ref": "#/$defs/manifest" }
+  ]
+}

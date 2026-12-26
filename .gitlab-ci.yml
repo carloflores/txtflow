@@ -1,0 +1,128 @@
+stages:
+  - test
+  - build
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+default:
+  interruptible: true
+
+api:
+  stage: test
+  image: python:3.12-slim
+  services:
+    - name: postgres:16-alpine
+      alias: postgres
+      variables:
+        POSTGRES_USER: txtflow
+        POSTGRES_PASSWORD: txtflow
+        POSTGRES_DB: txtflow
+  variables:
+    ENVIRONMENT: test
+    DATABASE_URL: postgresql+psycopg://txtflow:txtflow@postgres:5432/txtflow
+    APP_SECRET: ci-test-secret-that-is-long-enough-for-tests
+    EMAIL_BACKEND: memory
+    SIGNUP_MODE: open
+    ENABLE_API_DOCS: "false"
+    SECURE_COOKIES: "false"
+    TRUSTED_HOSTS: testserver,localhost,127.0.0.1
+    CORS_ORIGINS: ""
+    WEB_BASE_URL: http://localhost:5173
+    PUBLIC_BASE_URL: http://localhost:8000
+  cache:
+    key:
+      files:
+        - apps/api/pyproject.toml
+    paths:
+      - .cache/pip/
+  before_script:
+    - pip install --cache-dir .cache/pip -e "apps/api[dev]"
+  script:
+    - cd apps/api
+    - ruff check app tests
+    - ruff format --check app tests migrations
+    - alembic upgrade head
+    - pytest
+  rules:
+    - changes:
+        - apps/api/**/*
+        - .gitlab-ci.yml
+
+web:
+  stage: build
+  image: node:22-alpine
+  variables:
+    npm_config_cache: $CI_PROJECT_DIR/.npm
+  cache:
+    key:
+      files:
+        - apps/web/package-lock.json
+    paths:
+      - .npm/
+  script:
+    - cd apps/web
+    - npm ci --no-audit --no-fund
+    - npm audit --omit=dev --audit-level=high
+    - npm run build
+  artifacts:
+    paths:
+      - apps/web/dist/
+    expire_in: 1 week
+  rules:
+    - changes:
+        - apps/web/**/*
+        - .gitlab-ci.yml
+
+site:
+  stage: build
+  image: node:22-alpine
+  variables:
+    npm_config_cache: $CI_PROJECT_DIR/.npm
+  cache:
+    key:
+      files:
+        - apps/site/package-lock.json
+    paths:
+      - .npm/
+  script:
+    - cd apps/site
+    - npm ci --no-audit --no-fund
+    - npm audit --omit=dev --audit-level=high
+    - npm run build
+  artifacts:
+    paths:
+      - apps/site/dist/
+    expire_in: 1 week
+  rules:
+    - changes:
+        - apps/site/**/*
+        - .gitlab-ci.yml
+
+gateway:
+  stage: test
+  image: ghcr.io/cirruslabs/flutter:3.35.7
+  variables:
+    PUB_CACHE: $CI_PROJECT_DIR/.pub-cache
+  cache:
+    key:
+      files:
+        - apps/gateway/pubspec.lock
+    paths:
+      - .pub-cache/
+  script:
+    - cd apps/gateway
+    - flutter pub get
+    - flutter analyze
+    - flutter test
+    - flutter build apk --debug
+  artifacts:
+    paths:
+      - apps/gateway/build/app/outputs/flutter-apk/app-debug.apk
+    expire_in: 1 week
+  rules:
+    - changes:
+        - apps/gateway/**/*
+        - .gitlab-ci.yml

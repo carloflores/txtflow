@@ -9,11 +9,19 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import get_db
 from app.deps import WorkspaceContext, enforce_rate_limit, get_workspace_context, require_csrf
-from app.modules.messages.schemas import MessageCreate, MessageOut
+from app.modules.messages.schemas import (
+    ContactDirectoryEntryOut,
+    MessageCreate,
+    MessageOut,
+    MessageThreadOut,
+)
 from app.modules.messages.service import (
     create_outbound_message,
     get_message,
     list_messages,
+    list_thread_messages,
+    list_threads,
+    message_contact_directory,
     retry_message,
     serialize_message,
 )
@@ -66,6 +74,39 @@ def get_messages(
         limit=limit,
     )
     return [serialize_message(message) for message in messages]
+
+
+@router.get("/threads", response_model=list[MessageThreadOut])
+def get_threads(
+    limit: int = Query(default=100, ge=1, le=200),
+    context: WorkspaceContext = Depends(get_workspace_context),
+    db: Session = Depends(get_db),
+) -> list[MessageThreadOut]:
+    return list_threads(db, workspace=context.workspace, limit=limit)
+
+
+@router.get("/threads/{phone_number}", response_model=list[MessageOut])
+def get_thread(
+    phone_number: str,
+    limit: int = Query(default=200, ge=1, le=500),
+    context: WorkspaceContext = Depends(get_workspace_context),
+    db: Session = Depends(get_db),
+) -> list[MessageOut]:
+    messages = list_thread_messages(
+        db,
+        workspace=context.workspace,
+        phone_number=phone_number,
+        limit=limit,
+    )
+    return [serialize_message(message) for message in messages]
+
+
+@router.get("/contact-directory", response_model=list[ContactDirectoryEntryOut])
+def get_contact_directory(
+    context: WorkspaceContext = Depends(get_workspace_context),
+    db: Session = Depends(get_db),
+) -> list[ContactDirectoryEntryOut]:
+    return message_contact_directory(db, workspace=context.workspace)
 
 
 @router.get("/{message_id}", response_model=MessageOut)
